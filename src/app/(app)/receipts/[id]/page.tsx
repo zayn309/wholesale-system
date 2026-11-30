@@ -1,0 +1,96 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { RECEIPT_VIEWERS, requireUser } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { dateTime } from "@/lib/format";
+import { allowedTransitions, CORRECT_ROLES } from "@/lib/receipts";
+import { ReceiptSheet, receiptInclude } from "@/components/receipt-sheet";
+import { StatusBadge } from "@/components/status-badge";
+import { TransitionPanel } from "./transition-panel";
+
+export default async function ReceiptPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ new?: string; corrected?: string }>;
+}) {
+  const user = await requireUser(RECEIPT_VIEWERS);
+  const { id } = await params;
+  const { new: isNew, corrected } = await searchParams;
+  const t = await getTranslations();
+
+  const receipt = await db.receipt.findUnique({
+    where: { id: Number(id) || 0 },
+    include: {
+      ...receiptInclude,
+      events: { include: { user: { select: { name: true } } }, orderBy: { id: "asc" } },
+    },
+  });
+  if (!receipt) notFound();
+
+  const actions = allowedTransitions(receipt.status, user.role).map((a) => ({
+    to: a.to,
+    needsNote: !!a.needsNote,
+    label: t(`actions.${receipt.status}_${a.to}`),
+    danger: a.to === "CANCELLED" || a.to === "MISMATCH",
+  }));
+
+  const canCorrect =
+    receipt.status === "MISMATCH" && (user.role === "ADMIN" || CORRECT_ROLES.includes(user.role));
+
+  return (
+    <div className="max-w-4xl">
+      {isNew && (
+        <p role="status" className="mb-4 text-stamp-green font-medium">
+          {t("receipt.generatedNotice")}
+        </p>
+      )}
+      {corrected && (
+        <p role="status" className="mb-4 text-stamp-green font-medium">
+          {t("correction.doneNotice")}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
+        <StatusBadge status={receipt.status} />
+        <div className="flex gap-2">
+          <Link className="btn btn-quiet" href={`/print/receipt/${receipt.id}`} target="_blank">
+            {t("receipt.print")}
+          </Link>
+          {(user.role === "MANAGER" || user.role === "ADMIN") && (
+            <Link className="btn btn-quiet" href="/receipts/new">{t("nav.newReceipt")}</Link>
+          )}
+        </div>
+      </div>
+
+      <ReceiptSheet r={receipt} animateStamp={receipt.status === "PAID"} />
+
+      {canCorrect && (
+        <section className="no-print mt-6 sheet rounded-lg p-5 border-stamp-red">
+          <h2 className="font-semibold">{t("correction.panelTitle")}</h2>
+          <p className="text-sm text-ink-soft mt-1 mb-3">{t("correction.panelHint")}</p>
+          <Link className="btn" href={`/receipts/${receipt.id}/correct`}>{t("correction.start")}</Link>
+        </section>
+      )}
+
+      {actions.length > 0 && <TransitionPanel key={receipt.status} id={receipt.id} actions={actions} />}
+
+      <section className="mt-10">
+        <h2 className="font-semibold mb-3">{t("receipt.history")}</h2>
+        <ol className="border-s-2 border-rule ms-2 space-y-3">
+          {receipt.events.map((e) => (
+            <li key={e.id} className="ps-4 relative">
+              <span className="absolute -start-[5px] top-2 size-2 rounded-full bg-ink" aria-hidden />
+              <p>
+                <span className="font-medium">{t(`status.${e.toStatus}`)}</span>
+                <span className="text-ink-soft text-sm"> — {e.user.name}, {dateTime(e.createdAt)}</span>
+              </p>
+              {e.note && <p className="text-sm">{e.note}</p>}
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  );
+}

@@ -5,11 +5,17 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 ## Business context
 - ✅ One wholesaler, **3 stores** and **multiple garages** (warehouses) holding inventory.
 - ✅ Stores display **samples** only; real stock is in the garages.
-- ✅ **5 PCs** on site used to enter orders.
+- ✅ **5 PCs** on site. They only use a browser; none of them runs the server.
+- ✅ Devices by role: the **cashier (الخزنة) uses a PC**; **sales assistants use a phone** to create receipts while walking with the buyer, so creating a receipt must work as a phone app.
+- ✅ The sales assistant can **only create receipts**. They can't see the receipts list, other receipts, stock pages or printing. After issuing a receipt they get the receipt number and a fresh form.
+- ✅ Assistants' phones are a **mix of Android and iPhone**, so the app must work on both. Android needs HTTPS to install full screen (see open questions).
+- ✅ The wholesaler **already has a server** on the **same local network** as the PCs. 🟡 It's probably **Linux**.
+- 🟡 Today the server **only holds the data** (a database). The program runs on each PC, so the current system is probably a desktop app connected to a shared database.
+- Plan: the new app and its database both run on that server, and the PCs use a browser. ❓ Whether we're allowed to install software on it.
 
 ## 1. Sales flow
-1. ✅ A buyer enters a store; a sales assistant walks with them through the samples and writes the order on paper.
-2. ✅ The assistant enters the order on one of the PCs → the system **generates a receipt** (not printed yet).
+1. ✅ A buyer enters a store; a sales assistant walks with them through the samples and **enters the order on their phone** (replaces the paper order).
+2. ✅ The phone order **generates a receipt** in the system (not printed yet).
 3. ✅ Generating the receipt **deducts the quantities from inventory immediately** (before payment).
 4. ✅ The receipt is sent to the **cashier department (الخزنة)**.
 5. ✅ The cashier **prints** the receipt, **collects the money**, **stamps and signs** it as paid.
@@ -35,6 +41,9 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 - ✅ An order can be cancelled. Details ❓ (stock must be restored since it was deducted at receipt generation).
 
 ## Open questions
+- ❓ Server needs **HTTPS** on the shop network (a local certificate installed once on each phone) so Android phones install the app full screen. Over plain http it opens in a browser tab instead.
+- ❓ Phones: company phones or the assistants' own? Is there Wi-Fi across all 3 stores?
+- ❓ Server: who manages it, and can we install Docker, or Node.js and PostgreSQL? Which database does it run today (SQL Server, MySQL, …)? Should the current products, stock, and customers be moved into the new system?
 - ❓ Factory claims: does the factory decide refund vs replacement, or the wholesaler each time? *(next question)*
 - ❓ Cancellation flow: before/after payment? who approves? stock reversal.
 - ❓ Mismatch correction: does the system auto-adjust stock when a receipt is corrected?
@@ -44,9 +53,22 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 - ❓ Is "sent to the cashier" a screen/queue in the system, or a physical handoff?
 - ❓ Users & roles: assistant, cashier, warehouse staff, loading staff, manager — any others?
 
+## Assumptions in the first build (confirm or correct with the client)
+- **A1** The assistant picks **which garage** the stock comes from on each receipt (defaults to the first garage). Stock is deducted from that garage.
+- **A2** A receipt **can't be generated** if the garage doesn't have enough stock (no negative stock).
+- **A3** Numbers use **Western digits (0-9)**, and currency is **EGP (ج.م)**.
+- **A4** Only an **unpaid** receipt can be cancelled (by the cashier or management, with a reason); the stock goes back to the garage. Cancelling after payment (refund) waits for the returns work.
+- **A5** The loading area **reports a mismatch** with a note. The receipt then appears in the cashier queue. After management checks the garage, the cashier (or management) issues a **corrected receipt**: the old one is voided (kept in the system, marked "replaced by #…"), and the new one goes straight to the loading area as already paid. The system shows how much the buyer must pay or be refunded, and records it. A manager can also send the receipt back for re-checking without changes, for example when the garage just swapped the wrong item.
+- **A8** When a receipt is corrected, the **stock is adjusted automatically**: the old receipt's items go back to the garage and the new receipt's items are deducted.
+- **A6** One login per person, with a role: admin, management, sales assistant, cashier, warehouse, loading area.
+- **A7** Receipts print on **A4/A5** from the browser until we know the cashier's printer.
+
 ## Decisions log
 | Date | Decision |
 |------|----------|
 | 2026-11-30 | Web app: Next.js (TypeScript) + PostgreSQL, one server, browsers on the PCs. |
-| 2026-11-30 | UI in Arabic + English with RTL support. |
+| 2026-11-30 | ~~UI in Arabic + English with RTL support.~~ Replaced 2026-12-01. |
 | 2026-11-30 | Private GitHub repo. |
+| 2026-12-01 | Assistants use phones: receipt creation is an **installable web app** (PWA, home-screen icon), not a store app. The phone order replaces the paper order. |
+| 2026-12-01 | Products have an **Arabic name only** (English product name dropped). |
+| 2026-12-01 | The whole system is **Arabic only** (RTL): no English UI, no English names for products, stores or garages. |

@@ -3,13 +3,25 @@
 A system for a wholesaler with 3 stores and several garages. It covers sales receipts, the cashier (الخزنة), warehouse collection, loading-area checks, returns, and inventory.
 
 ## Status
-We're still **gathering requirements**. The code hasn't been scaffolded yet. See `docs/requirements.md`.
+First slice built: login and roles, generating receipts (with stock deduction), the cashier / warehouse / loading queues, printing, products, stock ledger, locations and users. Requirements are still being gathered. See `docs/requirements.md`, including the **Assumptions** section the build relies on.
+
+## Commands
+- `npm run dev`: dev server (http://localhost:3000)
+- `npm run db:migrate`: apply Prisma migrations (`prisma migrate dev`)
+- `npm run db:seed`: demo data (needs `SEED_PASSWORD` in `.env`)
+- `npm run typecheck` / `npm run lint`
+
+## Code map
+- `prisma/schema.prisma`: data model. Stock is the `StockMovement` ledger. Receipt status is tracked in `ReceiptEvent`.
+- `src/lib/receipts.ts`: domain logic: `createReceipt`, `TRANSITIONS` (who can move a receipt to which status), `transitionReceipt`.
+- `src/app/actions.ts`: all server actions (validated with zod, role-checked).
+- `src/app/(app)/…`: signed-in pages. `src/app/print/…`: printable receipt. `messages/ar.json`: all UI text.
 
 ## Stack (decided 2026-11-30)
 - Next.js (App Router, TypeScript) + PostgreSQL, one server on the LAN, and browsers on the 5 PCs.
-- Bilingual Arabic (default, RTL) and English UI.
+- Arabic-only UI, right-to-left (decided 2026-12-01; English was dropped). Assistants use phones (installable web app); the cashier and other roles use PCs.
 
 ## Working rules
 - Read `docs/requirements.md` before designing anything. Don't build on items marked 🟡 or ❓ without checking with the user.
-- Project skills: `wholesale-domain` (business rules), `requirements-log` (how to capture requirements), `arabic-rtl-ui` (UI, i18n and receipt printing).
+- Project skills: `wholesale-domain` (business rules), `requirements-log` (how to capture requirements), `arabic-rtl-ui` (UI, i18n and receipt printing), `frontend-design` (visual direction; `arabic-rtl-ui` wins on RTL, Arabic type and receipts).
 - Stock changes go through a movement ledger, and receipts are voided, never deleted (see `wholesale-domain`).

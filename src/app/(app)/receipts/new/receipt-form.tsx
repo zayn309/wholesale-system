@@ -1,0 +1,355 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { correctReceiptAction, createReceiptAction, type ActionState } from "@/app/actions";
+import { money, qty as fmtQty } from "@/lib/format";
+
+type Opt = { id: number; name: string };
+type Product = { id: number; code: string; name: string; unit: string; price: number };
+type Line = { productId: number; qty: number };
+
+export function ReceiptForm(props: {
+  stores: Opt[];
+  garages: Opt[];
+  defaultStoreId?: number;
+  products: Product[];
+  stock: Record<string, number>;
+  initial?: { storeId: number; garageId: number; lines: Line[]; buyerName?: string; buyerPhone?: string };
+  /** The sales assistant can't open receipts, so after issuing one they get a fresh form. */
+  stayOnForm?: boolean;
+  /** Set when issuing a corrected receipt for a loading-area mismatch. */
+  correction?: { oldId: number; oldNumber: number; previousTotal: number };
+}) {
+  const { initial, correction } = props;
+  const t = useTranslations();
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<ActionState>(null);
+
+  const [storeId, setStoreId] = useState(initial?.storeId ?? props.defaultStoreId ?? 0);
+  const [garageId, setGarageId] = useState(initial?.garageId ?? props.garages[0]?.id ?? 0);
+  const [lines, setLines] = useState<Line[]>(initial?.lines ?? []);
+  const [search, setSearch] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const byId = useMemo(() => new Map(props.products.map((p) => [p.id, p])), [props.products]);
+  const available = (productId: number) => props.stock[`${productId}:${garageId}`] ?? 0;
+
+  const matches = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return [];
+    return props.products
+      .filter((p) => p.code.toLowerCase().includes(q) || p.name.toLowerCase().includes(q))
+      .slice(0, 8);
+  }, [search, props.products]);
+
+  // On a PC, keep the cursor in the search box. On a phone, don't pop the
+  // keyboard up on load or after each item: the assistant is looking at the list.
+  const isWide = () => typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches;
+  useEffect(() => {
+    if (isWide()) searchRef.current?.focus();
+  }, []);
+
+  function addProduct(p: Product) {
+    setLines((ls) =>
+      ls.some((l) => l.productId === p.id)
+        ? ls.map((l) => (l.productId === p.id ? { ...l, qty: l.qty + 1 } : l))
+        : [...ls, { productId: p.id, qty: 1 }],
+    );
+    setSearch("");
+    if (isWide()) searchRef.current?.focus();
+    else searchRef.current?.blur();
+  }
+
+  const setQty = (productId: number, q: number) =>
+    setLines((ls) => ls.map((x) => (x.productId === productId ? { ...x, qty: Math.max(1, Math.floor(q) || 1) } : x)));
+  const removeLine = (productId: number) => setLines((ls) => ls.filter((x) => x.productId !== productId));
+
+  const total = lines.reduce((s, l) => s + (byId.get(l.productId)?.price ?? 0) * l.qty, 0);
+  const shortLines = lines.filter((l) => l.qty > available(l.productId));
+  const canSubmit = lines.length > 0 && storeId && garageId && shortLines.length === 0 && !pending;
+
+  function submit(form: FormData) {
+    setError(null);
+    const payload = {
+      storeId,
+      sourceLocationId: garageId,
+      buyerName: String(form.get("buyerName") ?? ""),
+      buyerPhone: String(form.get("buyerPhone") ?? ""),
+      note: String(form.get("note") ?? ""),
+      items: lines,
+    };
+    start(async () => {
+      const res = correction
+        ? await correctReceiptAction(correction.oldId, payload, String(form.get("reason") ?? ""))
+        : await createReceiptAction(payload);
+      if (!res?.ok || !res.id) return setError(res);
+      if (props.stayOnForm && !correction && "number" in res && res.number)
+        router.push(`/receipts/new?created=${res.number}`);
+      else router.push(`/receipts/${res.id}?${correction ? "corrected" : "new"}=1`);
+    });
+  }
+
+  return (
+    <form action={submit} className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        <label className="block">
+          <span className="text-sm text-ink-soft">{t("receipt.store")}</span>
+          <select className="field mt-1" value={storeId} onChange={(e) => setStoreId(Number(e.target.value))}>
+            {props.stores.map((s) => (
+              <option key={s.id} value={s.id}>{s.name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="text-sm text-ink-soft">{t("receipt.source")}</span>
+          <select className="field mt-1" value={garageId} onChange={(e) => setGarageId(Number(e.target.value))}>
+            {props.garages.map((g) => (
+              <option key={g.id} value={g.id}>{g.name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="text-sm text-ink-soft">{t("receipt.buyerName")}</span>
+          <input name="buyerName" className="field mt-1" maxLength={120} defaultValue={initial?.buyerName} />
+        </label>
+        <label className="block">
+          <span className="text-sm text-ink-soft">{t("receipt.buyerPhone")}</span>
+          <input name="buyerPhone" className="field mt-1" dir="ltr" inputMode="tel" maxLength={40} defaultValue={initial?.buyerPhone} />
+        </label>
+      </div>
+
+      <div className="sheet rounded-lg">
+        <div className="relative p-4 border-b border-rule">
+          <label htmlFor="product-search" className="sr-only">{t("receipt.searchProduct")}</label>
+          <input
+            id="product-search"
+            ref={searchRef}
+            className="field"
+            placeholder={t("receipt.searchProduct")}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                if (matches[0]) addProduct(matches[0]);
+              }
+            }}
+            autoComplete="off"
+            enterKeyHint="search"
+          />
+          {matches.length > 0 && (
+            <ul className="absolute inset-x-4 z-10 mt-1 sheet rounded-md shadow-lg max-h-80 overflow-auto" role="listbox">
+              {matches.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    className="w-full text-start px-3 py-3 md:py-2 hover:bg-paper flex justify-between gap-4 border-b border-rule last:border-b-0 md:border-b-0"
+                    onClick={() => addProduct(p)}
+                  >
+                    <span>
+                      <bdi className="inline-block text-ink-soft me-2" dir="ltr">{p.code}</bdi>
+                      {p.name}
+                    </span>
+                    <span className="text-sm text-ink-soft whitespace-nowrap">
+                      {t("receipt.available")}: {fmtQty(available(p.id))}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {lines.length === 0 ? (
+          <p className="p-8 text-center text-ink-soft">{t("receipt.noLines")}</p>
+        ) : (
+          <>
+          {/* Phone: one card per item, with big +/- buttons. */}
+          <ul className="md:hidden divide-y divide-rule">
+            {lines.map((l) => {
+              const p = byId.get(l.productId)!;
+              const short = l.qty > available(l.productId);
+              return (
+                <li key={l.productId} className={`p-4 ${short ? "bg-[#fdf0ef]" : ""}`}>
+                  <div className="flex justify-between gap-3">
+                    <p className="font-medium leading-snug">
+                      {p.name}
+                      <bdi className="block text-sm text-ink-soft font-normal" dir="ltr">{p.code}</bdi>
+                    </p>
+                    <button
+                      type="button"
+                      className="text-sm text-stamp-red px-2 -me-2 h-9 shrink-0"
+                      onClick={() => removeLine(l.productId)}
+                    >
+                      {t("receipt.removeLine")}
+                    </button>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <div className="flex items-center" role="group" aria-label={`${t("receipt.qty")} ${p.name}`}>
+                      <button
+                        type="button"
+                        className="size-11 rounded-s-md border border-rule bg-sheet text-xl font-bold disabled:opacity-40"
+                        aria-label={t("receipt.decrease")}
+                        disabled={l.qty <= 1}
+                        onClick={() => setQty(l.productId, l.qty - 1)}
+                      >
+                        −
+                      </button>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        className="h-11 w-16 border-y border-rule bg-sheet text-center text-lg font-semibold"
+                        aria-label={t("receipt.qty")}
+                        value={l.qty}
+                        onChange={(e) => setQty(l.productId, Number(e.target.value))}
+                      />
+                      <button
+                        type="button"
+                        className="size-11 rounded-e-md border border-rule bg-sheet text-xl font-bold"
+                        aria-label={t("receipt.increase")}
+                        onClick={() => setQty(l.productId, l.qty + 1)}
+                      >
+                        +
+                      </button>
+                    </div>
+                    <div className="text-end">
+                      <p className="font-semibold">{money(p.price * l.qty)}</p>
+                      <p className="text-xs text-ink-soft">
+                        {money(p.price)} × {fmtQty(l.qty)}
+                      </p>
+                    </div>
+                  </div>
+                  <p className={`mt-2 text-xs ${short ? "text-stamp-red font-semibold" : "text-ink-soft"}`}>
+                    {t("receipt.available")}: {fmtQty(available(l.productId))}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="hidden md:block overflow-x-auto">
+            <table className="ledger">
+              <thead>
+                <tr>
+                  <th>{t("receipt.product")}</th>
+                  <th className="num">{t("receipt.available")}</th>
+                  <th className="num w-32">{t("receipt.qty")}</th>
+                  <th className="num">{t("receipt.unitPrice")}</th>
+                  <th className="num">{t("receipt.lineTotal")}</th>
+                  <th><span className="sr-only">{t("receipt.removeLine")}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map((l) => {
+                  const p = byId.get(l.productId)!;
+                  const short = l.qty > available(l.productId);
+                  return (
+                    <tr key={l.productId} className={short ? "bg-[#fdf0ef]" : undefined}>
+                      <td>
+                        <bdi className="inline-block text-ink-soft me-2" dir="ltr">{p.code}</bdi>
+                        {p.name}
+                      </td>
+                      <td className={`num ${short ? "text-stamp-red font-semibold" : "text-ink-soft"}`}>
+                        {fmtQty(available(l.productId))}
+                      </td>
+                      <td className="num">
+                        <input
+                          type="number"
+                          min={1}
+                          className="field text-end"
+                          aria-label={`${t("receipt.qty")} ${p.name}`}
+                          value={l.qty}
+                          onChange={(e) => setQty(l.productId, Number(e.target.value))}
+                        />
+                      </td>
+                      <td className="num">{money(p.price)}</td>
+                      <td className="num font-medium">{money(p.price * l.qty)}</td>
+                      <td className="text-end">
+                        <button
+                          type="button"
+                          className="text-sm text-stamp-red hover:underline"
+                          onClick={() => removeLine(l.productId)}
+                        >
+                          {t("receipt.removeLine")}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          </>
+        )}
+
+        <div className="max-md:hidden flex items-baseline justify-between gap-4 px-4 py-4 border-t-2 border-ink">
+          <span className="text-ink-soft">{t("receipt.total")}</span>
+          <span className="text-2xl font-bold">
+            {money(total)} <span className="text-base font-medium text-ink-soft">{t("receipt.currency")}</span>
+          </span>
+        </div>
+        {correction && <Difference previous={correction.previousTotal} next={total} />}
+      </div>
+
+      {correction ? (
+        <label className="block">
+          <span className="text-sm text-ink-soft">{t("correction.reason")}</span>
+          <textarea name="reason" className="field mt-1" rows={2} maxLength={500} required />
+        </label>
+      ) : (
+        <label className="block">
+          <span className="text-sm text-ink-soft">{t("common.note")}</span>
+          <textarea name="note" className="field mt-1" rows={2} maxLength={500} />
+        </label>
+      )}
+
+      {shortLines.length > 0 && (
+        <p role="alert" className="text-stamp-red text-sm">{t("receipt.shortWarning")}</p>
+      )}
+      {error?.error && (
+        <p role="alert" className="text-stamp-red text-sm">
+          {t(`errors.${error.error}`, error.detail ?? {})}
+        </p>
+      )}
+
+      {/* On a phone this bar stays at the bottom of the screen with the total. */}
+      <div className="sticky bottom-0 z-20 -mx-5 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-paper/95 backdrop-blur border-t border-rule md:static md:mx-0 md:p-0 md:bg-transparent md:border-0 md:backdrop-blur-none flex items-center gap-3">
+        <p className="md:hidden flex-1 min-w-0">
+          <span className="block text-xs text-ink-soft">
+            {t("receipt.total")} · {fmtQty(lines.length)} {t("receipt.itemCount")}
+          </span>
+          <span className="text-xl font-bold">
+            {money(total)} <span className="text-sm font-medium text-ink-soft">{t("receipt.currency")}</span>
+          </span>
+        </p>
+        <button className="btn max-md:h-12 max-md:px-6" disabled={!canSubmit}>
+          {correction ? t("correction.submit") : t("receipt.generate")}
+        </button>
+        <p className="hidden md:block text-sm text-ink-soft self-center">
+          {correction ? t("correction.hint", { number: correction.oldNumber }) : t("receipt.generateHint")}
+        </p>
+      </div>
+    </form>
+  );
+}
+
+/** Shows what the cashier must collect or refund on a corrected receipt. */
+function Difference({ previous, next }: { previous: number; next: number }) {
+  const t = useTranslations("correction");
+  const diff = Math.round((next - previous) * 100) / 100;
+  const tone = diff > 0 ? "text-stamp" : diff < 0 ? "text-stamp-red" : "text-ink-soft";
+  return (
+    <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-4 pb-4 text-sm">
+      <dt className="text-ink-soft">{t("previousTotal")}</dt>
+      <dd className="text-end">{money(previous)}</dd>
+      <dt className={`font-semibold ${tone}`}>
+        {diff > 0 ? t("collect") : diff < 0 ? t("refund") : t("noDifference")}
+      </dt>
+      <dd className={`text-end font-semibold ${tone}`}>{money(Math.abs(diff))}</dd>
+    </dl>
+  );
+}
