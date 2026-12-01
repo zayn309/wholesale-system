@@ -4,7 +4,7 @@ import { db } from "./db";
 export async function receiptFormData() {
   const [locations, products, stock] = await Promise.all([
     db.location.findMany({ where: { active: true }, orderBy: { id: "asc" } }),
-    db.product.findMany({ where: { active: true }, orderBy: { code: "asc" } }),
+    db.product.findMany({ where: { active: true }, orderBy: { code: "asc" }, include: { factory: { select: { name: true } } } }),
     db.stockMovement.groupBy({ by: ["productId", "locationId"], _sum: { qty: true } }),
   ]);
 
@@ -18,6 +18,7 @@ export async function receiptFormData() {
       id: p.id,
       code: p.code,
       name: p.name,
+      factory: p.factory.name,
       unit: p.unit,
       price: Number(p.price),
     })),

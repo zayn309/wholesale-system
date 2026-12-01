@@ -41,7 +41,7 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 - ✅ An order can be cancelled. Details ❓ (stock must be restored since it was deducted at receipt generation).
 
 ## Open questions
-- ❓ Server needs **HTTPS** on the shop network (a local certificate installed once on each phone) so Android phones install the app full screen. Over plain http it opens in a browser tab instead.
+- ❓ Server needs **HTTPS** on the shop network (a local certificate installed once on each phone) so Android phones install the app full screen. Over plain http it opens in a browser tab instead. A script for this is ready (`scripts/make-cert.sh`) and was tested on the dev PC on 2026-12-01. Tested on an Android phone: works with no warnings. Setup gotchas: on Android install it as a **CA certificate** (not Wi-Fi/network), then fully close and reopen Chrome.
 - ❓ Phones: company phones or the assistants' own? Is there Wi-Fi across all 3 stores?
 - ❓ Server: who manages it, and can we install Docker, or Node.js and PostgreSQL? Which database does it run today (SQL Server, MySQL, …)? Should the current products, stock, and customers be moved into the new system?
 - ❓ Factory claims: does the factory decide refund vs replacement, or the wholesaler each time? *(next question)*
@@ -60,6 +60,7 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 - **A4** Only an **unpaid** receipt can be cancelled (by the cashier or management, with a reason); the stock goes back to the garage. Cancelling after payment (refund) waits for the returns work.
 - **A5** The loading area **reports a mismatch** with a note. The receipt then appears in the cashier queue. After management checks the garage, the cashier (or management) issues a **corrected receipt**: the old one is voided (kept in the system, marked "replaced by #…"), and the new one goes straight to the loading area as already paid. The system shows how much the buyer must pay or be refunded, and records it. A manager can also send the receipt back for re-checking without changes, for example when the garage just swapped the wrong item.
 - **A8** When a receipt is corrected, the **stock is adjusted automatically**: the old receipt's items go back to the garage and the new receipt's items are deducted.
+- **A9** 🟡 Each product comes from **exactly one factory**. The same item from two factories is two products with two codes. The factory shows in the product search, and will be used for factory claims.
 - **A6** One login per person, with a role: admin, management, sales assistant, cashier, warehouse, loading area.
 - **A7** Receipts print on **A4/A5** from the browser until we know the cashier's printer.
 
@@ -72,3 +73,4 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 | 2026-12-01 | Assistants use phones: receipt creation is an **installable web app** (PWA, home-screen icon), not a store app. The phone order replaces the paper order. |
 | 2026-12-01 | Products have an **Arabic name only** (English product name dropped). |
 | 2026-12-01 | The whole system is **Arabic only** (RTL): no English UI, no English names for products, stores or garages. |
+| 2026-12-01 | Products have a **factory** (new Factory table). The receipt search matches code, name or factory and shows the factory under each result. Demo data is now plastics (chairs, tables, household). |

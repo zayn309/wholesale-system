@@ -7,6 +7,7 @@ First slice built: login and roles, generating receipts (with stock deduction), 
 
 ## Commands
 - `npm run dev`: dev server (http://localhost:3000)
+- `npm run dev:https`: dev server over HTTPS, needed for phones to install the app full screen. Make the certificates first with `npm run cert -- <server-ip>` (writes git-ignored `.certs/`; each phone installs `.certs/ca.crt` once; never share `ca.key`)
 - `npm run db:migrate`: apply Prisma migrations (`prisma migrate dev`)
 - `npm run db:seed`: demo data (needs `SEED_PASSWORD` in `.env`)
 - `npm run typecheck` / `npm run lint`

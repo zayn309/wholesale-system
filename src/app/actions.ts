@@ -105,6 +105,7 @@ export async function transitionAction(_: ActionState, form: FormData): Promise<
 const productSchema = z.object({
   code: z.string().min(1).max(40),
   name: z.string().min(1).max(200),
+  factory: z.string().min(1).max(120),
   unit: z.string().min(1).max(30),
   price: z.coerce.number().nonnegative().max(1e9),
 });
@@ -115,12 +116,16 @@ export async function saveProduct(_: ActionState, form: FormData): Promise<Actio
   const parsed = productSchema.safeParse({
     code: str(form.get("code")),
     name: str(form.get("name")),
+    factory: str(form.get("factory")).replace(/\s+/g, " "),
     unit: str(form.get("unit")),
     price: str(form.get("price")),
   });
   if (!parsed.success) return { error: "invalid" };
-  const data = { ...parsed.data, price: new Prisma.Decimal(parsed.data.price.toFixed(2)) };
+  const { factory: factoryName, ...rest } = parsed.data;
   try {
+    // A new factory name creates the factory; an existing one is reused.
+    const factory = await db.factory.upsert({ where: { name: factoryName }, update: {}, create: { name: factoryName } });
+    const data = { ...rest, factoryId: factory.id, price: new Prisma.Decimal(rest.price.toFixed(2)) };
     if (id) await db.product.update({ where: { id }, data });
     else await db.product.create({ data });
   } catch (e) {

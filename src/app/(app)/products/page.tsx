@@ -10,10 +10,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const t = await getTranslations();
   const { edit } = await searchParams;
 
-  const [products, totals, garages] = await Promise.all([
-    db.product.findMany({ orderBy: { code: "asc" } }),
+  const [products, totals, garages, factories] = await Promise.all([
+    db.product.findMany({ orderBy: { code: "asc" }, include: { factory: true } }),
     db.stockMovement.groupBy({ by: ["productId"], _sum: { qty: true } }),
     db.location.findMany({ where: { type: "GARAGE", active: true }, orderBy: { id: "asc" } }),
+    db.factory.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
   ]);
   const total = new Map(totals.map((r) => [r.productId, r._sum.qty ?? 0]));
   const editing = products.find((p) => p.id === Number(edit));
@@ -28,6 +29,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               <tr>
                 <th>{t("product.code")}</th>
                 <th>{t("product.name")}</th>
+                <th>{t("product.factory")}</th>
                 <th>{t("product.unit")}</th>
                 <th className="num">{t("product.price")}</th>
                 <th className="num">{t("product.totalStock")}</th>
@@ -36,12 +38,13 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             </thead>
             <tbody>
               {products.length === 0 && (
-                <tr><td colSpan={6} className="text-center text-ink-soft py-8">{t("product.empty")}</td></tr>
+                <tr><td colSpan={7} className="text-center text-ink-soft py-8">{t("product.empty")}</td></tr>
               )}
               {products.map((p) => (
                 <tr key={p.id}>
                   <td><bdi dir="ltr">{p.code}</bdi></td>
                   <td>{p.name}</td>
+                  <td>{p.factory.name}</td>
                   <td>{p.unit}</td>
                   <td className="num">{money(p.price)}</td>
                   <td className="num">{qty(total.get(p.id) ?? 0)}</td>
@@ -65,6 +68,22 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             <Field label={t("product.code")} name="code" defaultValue={editing?.code} ltr required />
             <Field label={t("product.unit")} name="unit" defaultValue={editing?.unit ?? "قطعة"} required />
             <Field label={t("product.nameAr")} name="name" defaultValue={editing?.name} required />
+            <label className="block">
+              <span className="text-sm text-ink-soft">{t("product.factory")}</span>
+              <input
+                name="factory"
+                list="factory-names"
+                className="field mt-1"
+                defaultValue={editing?.factory.name}
+                placeholder={t("product.factoryHint")}
+                maxLength={120}
+                required
+                autoComplete="off"
+              />
+              <datalist id="factory-names">
+                {factories.map((f) => <option key={f.id} value={f.name} />)}
+              </datalist>
+            </label>
             <Field label={t("product.price")} name="price" type="number" step="0.01" min="0" defaultValue={editing?.price.toString()} ltr required />
           </ActionForm>
         </section>

@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { correctReceiptAction, createReceiptAction, type ActionState } from "@/app/actions";
 import { money, qty as fmtQty } from "@/lib/format";
+import { matchesAllWords, normalizeArabic } from "@/lib/search";
 
 type Opt = { id: number; name: string };
-type Product = { id: number; code: string; name: string; unit: string; price: number };
+type Product = { id: number; code: string; name: string; factory: string; unit: string; price: number };
 type Line = { productId: number; qty: number };
 
 export function ReceiptForm(props: {
@@ -37,13 +38,18 @@ export function ReceiptForm(props: {
   const byId = useMemo(() => new Map(props.products.map((p) => [p.id, p])), [props.products]);
   const available = (productId: number) => props.stock[`${productId}:${garageId}`] ?? 0;
 
+  // Each product's searchable text: code, name and factory, normalised once.
+  const searchIndex = useMemo(
+    () => props.products.map((p) => ({ p, text: normalizeArabic(`${p.code} ${p.name} ${p.factory}`) })),
+    [props.products],
+  );
   const matches = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return [];
-    return props.products
-      .filter((p) => p.code.toLowerCase().includes(q) || p.name.toLowerCase().includes(q))
+    if (!search.trim()) return [];
+    return searchIndex
+      .filter(({ text }) => matchesAllWords(text, search))
+      .map(({ p }) => p)
       .slice(0, 8);
-  }, [search, props.products]);
+  }, [search, searchIndex]);
 
   // On a PC, keep the cursor in the search box. On a phone, don't pop the
   // keyboard up on load or after each item: the assistant is looking at the list.
@@ -149,11 +155,13 @@ export function ReceiptForm(props: {
                     className="w-full text-start px-3 py-3 md:py-2 hover:bg-paper flex justify-between gap-4 border-b border-rule last:border-b-0 md:border-b-0"
                     onClick={() => addProduct(p)}
                   >
-                    <span>
-                      <bdi className="inline-block text-ink-soft me-2" dir="ltr">{p.code}</bdi>
-                      {p.name}
+                    <span className="min-w-0">
+                      <span className="block">{p.name}</span>
+                      <span className="block text-sm text-ink-soft">
+                        <bdi dir="ltr">{p.code}</bdi> · <span className="text-stamp">{p.factory}</span>
+                      </span>
                     </span>
-                    <span className="text-sm text-ink-soft whitespace-nowrap">
+                    <span className="text-sm text-ink-soft whitespace-nowrap self-center">
                       {t("receipt.available")}: {fmtQty(available(p.id))}
                     </span>
                   </button>
@@ -177,7 +185,9 @@ export function ReceiptForm(props: {
                   <div className="flex justify-between gap-3">
                     <p className="font-medium leading-snug">
                       {p.name}
-                      <bdi className="block text-sm text-ink-soft font-normal" dir="ltr">{p.code}</bdi>
+                      <span className="block text-sm text-ink-soft font-normal">
+                        <bdi dir="ltr">{p.code}</bdi> · {p.factory}
+                      </span>
                     </p>
                     <button
                       type="button"
@@ -252,6 +262,7 @@ export function ReceiptForm(props: {
                       <td>
                         <bdi className="inline-block text-ink-soft me-2" dir="ltr">{p.code}</bdi>
                         {p.name}
+                        <span className="block text-xs text-ink-soft">{p.factory}</span>
                       </td>
                       <td className={`num ${short ? "text-stamp-red font-semibold" : "text-ink-soft"}`}>
                         {fmtQty(available(l.productId))}

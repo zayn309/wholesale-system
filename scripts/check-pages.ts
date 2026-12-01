@@ -3,7 +3,7 @@ import { PrismaClient } from "@prisma/client";
 import { signSession } from "../src/lib/session";
 
 const db = new PrismaClient();
-const BASE = "http://localhost:3000";
+const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 
 async function get(path: string, cookie?: string) {
   const res = await fetch(BASE + path, {

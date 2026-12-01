@@ -35,15 +35,15 @@ model Location {
 }
 
 model User {
-  id           Int      @id @default(autoincrement())
-  username     String   @unique
+  id           Int       @id @default(autoincrement())
+  username     String    @unique
   passwordHash String
   name         String
   role         Role
   locationId   Int?
   location     Location? @relation(fields: [locationId], references: [id])
-  active       Boolean  @default(true)
-  createdAt    DateTime @default(now())
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
 
   receiptsCreated   Receipt[]       @relation("ReceiptCreatedBy")
   receiptsPaid      Receipt[]       @relation("ReceiptPaidBy")
@@ -54,10 +54,23 @@ model User {
   events            ReceiptEvent[]
 }
 
+/// The factory a product comes from. Each product has exactly one factory
+/// (assumption A9); damaged returns will be claimed back from it.
+model Factory {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  products Product[]
+}
+
 model Product {
   id        Int      @id @default(autoincrement())
   code      String   @unique
   name      String // Arabic name (products have no English name)
+  factoryId Int
+  factory   Factory  @relation(fields: [factoryId], references: [id])
   unit      String   @default("قطعة")
   price     Decimal  @db.Decimal(12, 2)
   active    Boolean  @default(true)
@@ -65,6 +78,8 @@ model Product {
 
   movements StockMovement[]
   items     ReceiptItem[]
+
+  @@index([factoryId])
 }
 
 enum MovementType {
