@@ -8,6 +8,7 @@ First slice built: login and roles, generating receipts (with stock deduction), 
 ## Commands
 - `npm run dev`: dev server (http://localhost:3000)
 - `npm run dev:https`: dev server over HTTPS, needed for phones to install the app full screen. Make the certificates first with `npm run cert -- <server-ip>` (writes git-ignored `.certs/`; each phone installs `.certs/ca.crt` once; never share `ca.key`)
+- `npm run build` then `npm run start:https`: production (5–10× faster than dev) behind HTTPS on port 3000, using `.certs/`; the app itself listens only on 127.0.0.1:3001 (`scripts/https-proxy.mjs`). For this PC and phone testing; the real server uses Caddy (`docs/setup.md`)
 - `npm run db:migrate`: apply Prisma migrations (`prisma migrate dev`)
 - `npm run db:seed`: demo data (needs `SEED_PASSWORD` in `.env`)
 - `npm run admin:create -- <username> "<name>"`: create an admin account (for the real server, which has no demo data)

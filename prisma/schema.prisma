@@ -121,6 +121,7 @@ model StockMovement {
   createdAt  DateTime     @default(now())
 
   @@index([productId, locationId])
+  @@index([receiptId]) // a receipt's stock movements (cancel, correction)
 }
 
 enum ReceiptStatus {
@@ -174,6 +175,9 @@ model Receipt {
   events    ReceiptEvent[]
 
   @@index([status])
+  @@index([storeId, createdAt]) // cashier's receipts by day
+  @@index([sourceLocationId, status]) // warehouse queue for one garage
+  @@index([createdAt]) // all stores by day (manager)
 }
 
 model ReceiptItem {
@@ -185,6 +189,8 @@ model ReceiptItem {
   qty       Int
   unitPrice Decimal @db.Decimal(12, 2)
   lineTotal Decimal @db.Decimal(12, 2)
+
+  @@index([receiptId])
 }
 
 enum PaymentType {
@@ -201,6 +207,9 @@ model Payment {
   userId    Int
   user      User        @relation(fields: [userId], references: [id])
   createdAt DateTime    @default(now())
+
+  @@index([createdAt]) // daily summary
+  @@index([receiptId])
 }
 
 /// Audit trail: every status change on a receipt, with who and why.
@@ -214,4 +223,6 @@ model ReceiptEvent {
   user       User           @relation(fields: [userId], references: [id])
   note       String?
   createdAt  DateTime       @default(now())
+
+  @@index([receiptId])
 }
