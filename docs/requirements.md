@@ -16,7 +16,7 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 - ✅ One login per person, with one role.
 - ✅ **Sales assistant:** **only creates receipts**. Can't see the receipts list, other receipts, stock or printing. After issuing a receipt they get the receipt number and a fresh form.
 - ✅ **Cashier (الخزنة):** cashier queue and all receipts; prints, marks paid, cancels unpaid receipts (with a reason), issues corrected receipts after a mismatch.
-- ✅ **Warehouse:** warehouse queue; marks receipts collecting → sent to loading; can open a receipt (not print).
+- ✅ **Warehouse:** warehouse queue; marks receipts collecting → sent to loading; can open a receipt (not print). Each warehouse user belongs to **one garage** and only sees and handles **that garage's receipts** (one receipt per garage). *(2026-12-01)*
 - ✅ **Loading area:** loading queue; marks loaded or reports a mismatch (with a note); can open a receipt (not print).
 - ✅ **Manager:** everything above, plus products, stock, and sending a mismatch back for re-checking. No settings. 🟡 *The client may change the manager's access later.*
 - ✅ **Admin:** can do **everything**, including users, stores and garages.
@@ -55,6 +55,13 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 4. ✅ The money difference is applied to the new receipt; the old paper receipt is torn up.
 5. ✅ The new receipt with the difference goes to the loading area and to the buyer.
 
+## Cashier: receipts by day and daily summary *(2026-12-01)*
+- ✅ The cashier views receipts **by date**; the list opens on **today**.
+- ✅ A **daily summary** (فاتورة مجمعة) lists the day's money and a grand total, and can be printed.
+- ✅ The grand total is the **cash taken in**: payments collected that day minus refunds paid out, including correction differences. Unpaid, cancelled and replaced receipts add nothing. It should match the drawer.
+- ✅ Each cashier sees **only their own store**. The manager and admin can pick a store or see all stores.
+- ✅ This applies everywhere for the cashier: the **cashier queue**, opening, printing, marking paid, cancelling and correcting a receipt. Another store's receipt shows as "not found". A corrected receipt stays in the same store. *(2026-12-01)*
+
 ## 3. Buyer returns
 - 🟡 Refunds are paid **in cash through the cashier**.
 - 🟡 Every return must reference the **original receipt number** (prevents refunding more than was paid).
@@ -75,6 +82,7 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 - ❓ Audit trail: keep a log of voided/corrected receipts and who approved them (paper copy is torn up).
 - ❓ Should the manager's review be recorded on the corrected receipt?
 - ❓ Which location's stock (which store/garage) is deducted when a receipt is generated?
+- ❓ Loading area: does **each garage have its own** loading area, or do all garages load at **one shared place**? Until then, loading staff see every garage's receipts. *(asked 2026-12-01)*
 - ❓ Is "sent to the cashier" a screen/queue in the system, or a physical handoff?
 
 ## Assumptions in the first build (confirm or correct with the client)
@@ -96,3 +104,4 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 | 2026-12-01 | The whole system is **Arabic only** (RTL): no English UI, no English names for products, stores or garages. |
 | 2026-12-01 | Products have a **factory** (new Factory table). The receipt search matches code, name or factory and shows the factory under each result. Demo data is now plastics (chairs, tables, household). |
 | 2026-12-01 | The system picks the garages for an order: fewest garages, closest to the store first (each store has a garage order set by the admin), one receipt per garage, an item may be split. Receipts from one order are paid and printed separately. |
+| 2026-12-01 | Days are counted in **Egypt time (Africa/Cairo)**. A receipt belongs to the day it was issued; a payment or refund belongs to the day it was recorded. Searching by number or buyer looks across all dates. |

@@ -31,6 +31,15 @@ export function ReceiptForm(props: {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<ActionState>(null);
+  // A corrected receipt cancels the old one, so it asks first in a confirmation window.
+  const [confirming, setConfirming] = useState<FormData | null>(null);
+  const confirmDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = confirmDialog.current;
+    if (!d) return;
+    if (confirming && !d.open) d.showModal();
+    if (!confirming && d.open) d.close();
+  }, [confirming]);
 
   const [storeId, setStoreId] = useState(initial?.storeId ?? props.defaultStoreId ?? 0);
   const [garageId, setGarageId] = useState(initial?.garageId ?? props.garages[0]?.id ?? 0);
@@ -93,6 +102,14 @@ export function ReceiptForm(props: {
   );
   const garageName = (id: number) => props.garages.find((g) => g.id === id)?.name ?? "";
 
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!canSubmit) return;
+    const form = new FormData(e.currentTarget);
+    if (correction) setConfirming(form);
+    else submit(form);
+  }
+
   function submit(form: FormData) {
     setError(null);
     const payload = {
@@ -106,6 +123,7 @@ export function ReceiptForm(props: {
     start(async () => {
       if (correction) {
         const res = await correctReceiptAction(correction.oldId, payload, String(form.get("reason") ?? ""));
+        setConfirming(null);
         if (!res?.ok || !res.id) return setError(res);
         return router.push(`/receipts/${res.id}?corrected=1`);
       }
@@ -121,7 +139,7 @@ export function ReceiptForm(props: {
   }
 
   return (
-    <form action={submit} className="space-y-6">
+    <form onSubmit={onSubmit} className="space-y-6">
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         <label className={`block ${correction ? "" : "max-lg:col-span-2"}`}>
           <span className="text-sm text-ink-soft">{t("receipt.store")}</span>
@@ -395,6 +413,47 @@ export function ReceiptForm(props: {
           {correction ? t("correction.hint", { number: correction.oldNumber }) : t("receipt.generateHint")}
         </p>
       </div>
+
+      {correction && (
+        <dialog
+          ref={confirmDialog}
+          onClose={() => !pending && setConfirming(null)}
+          onCancel={(e) => pending && e.preventDefault()}
+          className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-rule bg-sheet p-0 text-ink shadow-xl backdrop:bg-ink/40"
+          aria-labelledby="correction-confirm"
+        >
+          {confirming && (
+            <div className="space-y-4 p-6">
+              <p id="correction-confirm" className="text-lg font-semibold leading-relaxed">
+                {t("correction.confirm", { number: correction.oldNumber })}
+              </p>
+              <div className="rounded-lg border border-rule">
+                <div className="flex items-baseline justify-between gap-4 px-4 py-3">
+                  <span className="text-ink-soft">{t("receipt.total")}</span>
+                  <span className="text-xl font-bold">
+                    {money(total)} <span className="text-sm font-medium text-ink-soft">{t("receipt.currency")}</span>
+                  </span>
+                </div>
+                <Difference previous={correction.previousTotal} next={total} />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="btn max-md:h-12 max-md:px-6"
+                  onClick={() => submit(confirming)}
+                  disabled={pending}
+                  autoFocus
+                >
+                  {pending ? "…" : t("correction.submit")}
+                </button>
+                <button type="button" className="btn btn-quiet max-md:h-12" onClick={() => setConfirming(null)} disabled={pending}>
+                  {t("common.back")}
+                </button>
+              </div>
+            </div>
+          )}
+        </dialog>
+      )}
     </form>
   );
 }

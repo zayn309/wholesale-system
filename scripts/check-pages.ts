@@ -22,12 +22,20 @@ async function main() {
   console.log("stock (anon) ->", r1.status, r1.loc);
 
   const receipts = await db.receipt.findMany({ orderBy: { id: "asc" } });
-  const voided = receipts.find((r) => r.status === "VOIDED")!;
-  const corrected = receipts.find((r) => r.replacesId)!;
+  // Receipt pages are checked only when such receipts exist (the database may be empty).
+  const voided = receipts.find((r) => r.status === "VOIDED");
+  const corrected = receipts.find((r) => r.replacesId);
+  const any = receipts[0];
+  const receiptPages = [
+    voided && `/receipts/${voided.id}`,
+    corrected && `/receipts/${corrected.id}`,
+    any && `/receipts/${any.id}`,
+    any && `/print/receipt/${any.id}`,
+  ].filter((p): p is string => !!p);
   const pages = [
     "/", "/receipts/new", "/receipts", "/receipts?status=LOADED", "/receipts?q=1",
     "/queue/cashier", "/queue/warehouse", "/queue/loading",
-    `/receipts/${voided.id}`, `/receipts/${corrected.id}`, `/print/receipt/${corrected.id}`,
+    ...[...new Set(receiptPages)],
     "/products", "/stock", "/settings/locations", "/settings/users",
   ];
   for (const username of ["admin", "sales1", "cashier1", "loading1"]) {

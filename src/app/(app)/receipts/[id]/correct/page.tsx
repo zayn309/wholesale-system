@@ -2,11 +2,12 @@ import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { canSeeReceipt } from "@/lib/store-access";
 import { receiptFormData } from "@/lib/receipt-form-data";
 import { ReceiptForm } from "../../new/receipt-form";
 
 export default async function CorrectReceiptPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireUser(["CASHIER", "MANAGER"]);
+  const user = await requireUser(["CASHIER", "MANAGER"]);
   const { id } = await params;
   const t = await getTranslations("correction");
 
@@ -14,10 +15,12 @@ export default async function CorrectReceiptPage({ params }: { params: Promise<{
     where: { id: Number(id) || 0 },
     include: { items: true, events: { where: { toStatus: "MISMATCH" }, orderBy: { id: "desc" }, take: 1 } },
   });
-  if (!old) notFound();
+  if (!old || !canSeeReceipt(user, old)) notFound();
   if (old.status !== "MISMATCH") redirect(`/receipts/${old.id}`);
 
   const data = await receiptFormData();
+  // A cashier can't move the corrected receipt to another store.
+  if (user.role === "CASHIER") data.stores = data.stores.filter((st) => st.id === old.storeId);
   // The old receipt's items go back to the garage when it is voided, so count them as available.
   for (const i of old.items) {
     const key = `${i.productId}:${old.sourceLocationId}`;

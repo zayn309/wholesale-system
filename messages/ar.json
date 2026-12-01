@@ -9,6 +9,7 @@
     "warehouse": "المخزن",
     "loading": "منطقة التحميل",
     "receipts": "كل الفواتير",
+    "daily": "الملخص اليومي",
     "stock": "الأرصدة",
     "products": "الأصناف",
     "locations": "المحلات والمخازن",
@@ -100,7 +101,7 @@
     "VOIDED": "لاغية"
   },
   "actions": {
-    "PENDING_PAYMENT_PAID": "استلام المبلغ وختم الفاتورة",
+    "PENDING_PAYMENT_PAID": "تأكيد استلام المبلغ",
     "PENDING_PAYMENT_CANCELLED": "إلغاء الفاتورة",
     "PAID_COLLECTING": "بدء التجهيز",
     "COLLECTING_AT_LOADING": "إرسال إلى منطقة التحميل",
@@ -113,6 +114,7 @@
     "loadingNote": "ملاحظة منطقة التحميل",
     "reason": "سبب التعديل (ما الذي وجدته الإدارة في المخزن)",
     "submit": "إصدار الفاتورة المعدّلة",
+    "confirm": "إصدار فاتورة معدّلة بدلاً من الفاتورة #{number}؟ ستُلغى الفاتورة القديمة وتعود أصنافها للمخزن.",
     "hint": "تُلغى الفاتورة #{number} وتعود أصنافها للمخزن، وتُخصم أصناف الفاتورة الجديدة.",
     "previousTotal": "المدفوع في الفاتورة القديمة",
     "collect": "على المشتري دفع الفرق",
@@ -141,6 +143,35 @@
       "title": "منطقة التحميل: فواتير للمطابقة",
       "empty": "لا توجد فواتير للمطابقة."
     }
+  },
+  "daily": {
+    "title": "الملخص اليومي للخزنة",
+    "open": "الملخص اليومي",
+    "date": "اليوم",
+    "store": "المحل",
+    "allStores": "كل المحلات",
+    "prevDay": "اليوم السابق",
+    "nextDay": "اليوم التالي",
+    "today": "اليوم",
+    "show": "عرض",
+    "noReceipts": "لا توجد فواتير في هذا اليوم.",
+    "searchAllDates": "نتائج البحث من كل الأيام.",
+    "clearSearch": "إلغاء البحث",
+    "backToList": "الرجوع إلى فواتير اليوم",
+    "print": "طباعة الملخص",
+    "printedAt": "طُبع في {at}",
+    "empty": "لم تُسجّل أي مبالغ في هذا اليوم.",
+    "time": "الوقت",
+    "kind": "النوع",
+    "amount": "المبلغ",
+    "kindPayment": "تحصيل فاتورة",
+    "kindDifference": "فرق تعديل (تحصيل)",
+    "kindRefund": "فرق تعديل (رد للمشتري)",
+    "receiptCount": "عدد الفواتير",
+    "collected": "إجمالي المحصّل",
+    "refunded": "إجمالي المردود",
+    "net": "صافي النقدية",
+    "receivedBy": "توقيع المستلم"
   },
   "common": {
     "note": "ملاحظة",
@@ -203,6 +234,25 @@
   },
   "receiptState": {
     "CANCELLED": "ملغاة",
-    "VOIDED": "لاغية"
+    "VOIDED": "لاغية",
+    "LOADED": "تم التحميل"
+  },
+  "confirm": {
+    "PENDING_PAYMENT_PAID": "هل استلمت مبلغ {total} ج.م للفاتورة #{number}؟",
+    "PENDING_PAYMENT_CANCELLED": "إلغاء الفاتورة #{number}؟ ستعود الكميات إلى المخزن، ولا يمكن التراجع.",
+    "PAID_COLLECTING": "بدء تجهيز أصناف الفاتورة #{number}؟",
+    "COLLECTING_AT_LOADING": "هل جُهّزت كل أصناف الفاتورة #{number}؟ ستُرسل إلى منطقة التحميل.",
+    "AT_LOADING_LOADED": "هل طابقت أصناف الفاتورة #{number} وحمّلتها؟",
+    "AT_LOADING_MISMATCH": "تسجيل اختلاف في الفاتورة #{number}؟ ستذهب إلى الخزنة للتصحيح.",
+    "MISMATCH_AT_LOADING": "إعادة الفاتورة #{number} إلى منطقة التحميل بدون تعديل؟"
+  },
+  "done": {
+    "PENDING_PAYMENT_PAID": "تم استلام المبلغ. الفاتورة #{number} أُرسلت إلى المخزن.",
+    "PENDING_PAYMENT_CANCELLED": "أُلغيت الفاتورة #{number} وعادت الكميات إلى المخزن.",
+    "PAID_COLLECTING": "بدأ تجهيز الفاتورة #{number}.",
+    "COLLECTING_AT_LOADING": "أُرسلت الفاتورة #{number} إلى منطقة التحميل.",
+    "AT_LOADING_LOADED": "تم تحميل الفاتورة #{number}.",
+    "AT_LOADING_MISMATCH": "سُجّل الاختلاف. الفاتورة #{number} في الخزنة للتصحيح.",
+    "MISMATCH_AT_LOADING": "أُعيدت الفاتورة #{number} إلى منطقة التحميل."
   }
 }

@@ -9,6 +9,7 @@ export const NAV: NavItem[] = [
   { href: "/queue/warehouse", key: "warehouse", roles: ["WAREHOUSE", "MANAGER"] },
   { href: "/queue/loading", key: "loading", roles: ["LOADING", "MANAGER"] },
   { href: "/receipts", key: "receipts", roles: ["CASHIER", "MANAGER"] },
+  { href: "/receipts/daily", key: "daily", roles: ["CASHIER", "MANAGER"] },
   { href: "/stock", key: "stock", roles: ["MANAGER"] },
   { href: "/products", key: "products", roles: ["MANAGER"] },
   { href: "/settings/locations", key: "locations", roles: ["ADMIN"] },
