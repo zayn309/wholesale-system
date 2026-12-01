@@ -1,0 +1,167 @@
+@import "tailwindcss";
+
+/*
+  Visual idea: the paper receipt is the centre of this business, so the app is
+  built around it. Cool office-paper background, navy ballpoint ink for text,
+  and the cashier's rubber stamp as the one bold element (see .stamp).
+*/
+@theme {
+  --color-paper: #edf0f3;
+  --color-sheet: #ffffff;
+  --color-ink: #1c2b4a;
+  --color-ink-soft: #5b6780;
+  --color-rule: #d5dbe3;
+  --color-stamp: #4338a8; /* purple-blue office stamp ink */
+  --color-stamp-red: #b42318;
+  --color-stamp-green: #1e6b4f;
+  --color-amber: #a15c07;
+  --font-sans: var(--font-plex), system-ui, sans-serif;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+body {
+  font-feature-settings: "tnum" 1; /* aligned digits in tables */
+  line-height: 1.6;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-stamp);
+  outline-offset: 2px;
+}
+
+/* A receipt sheet: white paper with a torn/perforated bottom edge. */
+.sheet {
+  background: var(--color-sheet);
+  border: 1px solid var(--color-rule);
+  position: relative;
+}
+.sheet-torn {
+  --tooth: 10px;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+    radial-gradient(circle at 50% 100%, transparent calc(var(--tooth) / 2), #000 calc(var(--tooth) / 2 + 0.5px))
+      bottom / var(--tooth) var(--tooth) repeat-x;
+  padding-bottom: calc(var(--tooth) + 1rem);
+}
+
+/* The rubber stamp. */
+.stamp {
+  --c: var(--color-stamp);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.45rem 1.1rem;
+  border: 3px double var(--c);
+  border-radius: 0.6rem;
+  color: var(--c);
+  font-weight: 700;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  transform: rotate(-7deg);
+  opacity: 0.88;
+  mix-blend-mode: multiply;
+  /* uneven ink */
+  mask-image: radial-gradient(circle at 30% 40%, #000 55%, rgb(0 0 0 / 0.7) 80%);
+}
+.stamp small {
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+.stamp[data-tone="red"] { --c: var(--color-stamp-red); }
+.stamp[data-tone="green"] { --c: var(--color-stamp-green); }
+.stamp[data-tone="amber"] { --c: var(--color-amber); }
+.stamp[data-tone="ink"] { --c: var(--color-ink-soft); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .stamp-in {
+    animation: stamp-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+  }
+}
+@keyframes stamp-in {
+  from { transform: rotate(-7deg) scale(1.6); opacity: 0; }
+  to { transform: rotate(-7deg) scale(1); opacity: 0.88; }
+}
+
+/* Form controls share one quiet style. */
+.field {
+  width: 100%;
+  border: 1px solid var(--color-rule);
+  background: var(--color-sheet);
+  border-radius: 0.375rem;
+  padding: 0.45rem 0.7rem;
+}
+.field:focus { border-color: var(--color-ink); outline: none; box-shadow: 0 0 0 2px rgb(67 56 168 / 0.25); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 0.375rem;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  border: 1px solid var(--color-ink);
+  background: var(--color-ink);
+  color: #fff;
+}
+.btn:hover { background: #2a3d63; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-quiet { background: transparent; color: var(--color-ink); border-color: var(--color-rule); }
+.btn-quiet:hover { background: var(--color-sheet); border-color: var(--color-ink-soft); }
+.btn-danger { background: transparent; color: var(--color-stamp-red); border-color: currentColor; }
+.btn-danger:hover { background: #fdf0ef; }
+
+table.ledger { width: 100%; border-collapse: collapse; }
+table.ledger th {
+  text-align: start;
+  font-weight: 500;
+  font-size: 0.8rem;
+  color: var(--color-ink-soft);
+  padding: 0.5rem 0.75rem;
+  border-bottom: 2px solid var(--color-ink);
+}
+table.ledger td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--color-rule); }
+table.ledger td.num, table.ledger th.num { text-align: end; }
+
+@media print {
+  html, body { background: #fff; }
+  .no-print { display: none !important; }
+  .sheet { border: none; }
+  .stamp { animation: none; }
+}
+
+/* Confirmation toast: slides in, and a thin bar shows the time left before it closes. */
+.toast {
+  position: relative;
+  overflow: hidden;
+}
+.toast::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgb(255 255 255 / 0.45);
+  transform-origin: inline-start;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: toast-in 220ms ease-out both;
+  }
+  .toast::after {
+    animation: toast-time var(--toast-ms, 8000ms) linear both;
+  }
+}
+@keyframes toast-in {
+  from { transform: translateY(-120%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes toast-time {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
