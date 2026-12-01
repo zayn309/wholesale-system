@@ -5,7 +5,7 @@ import { dateTime, money, qty } from "@/lib/format";
 export const receiptInclude = {
   store: true,
   sourceLocation: true,
-  items: { include: { product: true }, orderBy: { id: "asc" } },
+  items: { include: { product: { include: { factory: { select: { name: true } } } } }, orderBy: { id: "asc" } },
   replaces: { select: { id: true, number: true } },
   replacedBy: { select: { id: true, number: true } },
 } satisfies Prisma.ReceiptInclude;
@@ -84,21 +84,23 @@ export async function ReceiptSheet({ r }: { r: FullReceipt }) {
         <table className="ledger">
           <thead>
             <tr>
-              <th>{t("receipt.code")}</th>
+              <th className="whitespace-nowrap">{t("receipt.code")}</th>
               <th>{t("receipt.product")}</th>
-              <th className="num">{t("receipt.qty")}</th>
-              <th className="num">{t("receipt.unitPrice")}</th>
-              <th className="num">{t("receipt.lineTotal")}</th>
+              <th>{t("product.factory")}</th>
+              <th className="num whitespace-nowrap">{t("receipt.qty")}</th>
+              <th className="num whitespace-nowrap">{t("receipt.unitPrice")}</th>
+              <th className="num whitespace-nowrap">{t("receipt.lineTotal")}</th>
             </tr>
           </thead>
           <tbody>
             {r.items.map((i) => (
               <tr key={i.id}>
-                <td><bdi dir="ltr" className="text-ink-soft">{i.product.code}</bdi></td>
+                <td className="whitespace-nowrap"><bdi dir="ltr" className="text-ink-soft">{i.product.code}</bdi></td>
                 <td>{i.product.name}</td>
-                <td className="num">{qty(i.qty)} <span className="text-ink-soft text-sm">{i.product.unit}</span></td>
-                <td className="num">{money(i.unitPrice)}</td>
-                <td className="num font-medium">{money(i.lineTotal)}</td>
+                <td className="text-ink-soft">{i.product.factory.name}</td>
+                <td className="num whitespace-nowrap">{qty(i.qty)} <span className="text-ink-soft text-sm">{i.product.unit}</span></td>
+                <td className="num whitespace-nowrap">{money(i.unitPrice)}</td>
+                <td className="num font-medium whitespace-nowrap">{money(i.lineTotal)}</td>
               </tr>
             ))}
           </tbody>

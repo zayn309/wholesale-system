@@ -23,7 +23,7 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 - ✅ **Printing:** only the **cashier** prints receipts (and the admin). *(2026-12-01)*
 
 ## What the printed receipt shows *(2026-12-01)*
-- ✅ Receipt number, **date and time it was issued**, store, garage, buyer (if entered), items, total, and space for the cashier's signature and legal stamp.
+- ✅ Receipt number, **date and time it was issued**, store, garage, buyer (if entered), items with their **factory**, total, and space for the cashier's signature and legal stamp.
 - ✅ **No staff names** (who issued, took payment, collected or loaded it). That stays internal, in the receipt's history in the system.
 
 ## Products
