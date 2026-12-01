@@ -10,9 +10,11 @@ First slice built: login and roles, generating receipts (with stock deduction), 
 - `npm run dev:https`: dev server over HTTPS, needed for phones to install the app full screen. Make the certificates first with `npm run cert -- <server-ip>` (writes git-ignored `.certs/`; each phone installs `.certs/ca.crt` once; never share `ca.key`)
 - `npm run db:migrate`: apply Prisma migrations (`prisma migrate dev`)
 - `npm run db:seed`: demo data (needs `SEED_PASSWORD` in `.env`)
+- `npm run admin:create -- <username> "<name>"`: create an admin account (for the real server, which has no demo data)
 - `npm run typecheck` / `npm run lint`
 
 ## Code map
+- `docs/setup.md`: installing on the client's server (HTTPS, backups, updates, phone setup). `docs/phone-setup-ar.md`: phone setup for staff, in Arabic.
 - `prisma/schema.prisma`: data model. Stock is the `StockMovement` ledger. Receipt status is tracked in `ReceiptEvent`.
 - `src/lib/receipts.ts`: domain logic: `createReceipt`, `TRANSITIONS` (who can move a receipt to which status), `transitionReceipt`.
 - `src/app/actions.ts`: all server actions (validated with zod, role-checked).

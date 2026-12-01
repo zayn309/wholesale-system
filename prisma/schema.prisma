@@ -54,8 +54,9 @@ model User {
   events            ReceiptEvent[]
 }
 
-/// The factory a product comes from. Each product has exactly one factory
-/// (assumption A9); damaged returns will be claimed back from it.
+/// The factory a product comes from. Each product has exactly one factory: the same
+/// item from two factories is two products, since price and quality differ (confirmed
+/// 2026-12-01). Damaged returns will be claimed back from it.
 model Factory {
   id        Int      @id @default(autoincrement())
   name      String   @unique

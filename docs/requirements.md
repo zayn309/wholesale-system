@@ -7,11 +7,23 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 - ✅ Stores display **samples** only; real stock is in the garages.
 - ✅ **5 PCs** on site. They only use a browser; none of them runs the server.
 - ✅ Devices by role: the **cashier (الخزنة) uses a PC**; **sales assistants use a phone** to create receipts while walking with the buyer, so creating a receipt must work as a phone app.
-- ✅ The sales assistant can **only create receipts**. They can't see the receipts list, other receipts, stock pages or printing. After issuing a receipt they get the receipt number and a fresh form.
 - ✅ Assistants' phones are a **mix of Android and iPhone**, so the app must work on both. Android needs HTTPS to install full screen (see open questions).
 - ✅ The wholesaler **already has a server** on the **same local network** as the PCs. 🟡 It's probably **Linux**.
 - 🟡 Today the server **only holds the data** (a database). The program runs on each PC, so the current system is probably a desktop app connected to a shared database.
 - Plan: the new app and its database both run on that server, and the PCs use a browser. ❓ Whether we're allowed to install software on it.
+
+## Users & roles *(confirmed 2026-12-01)*
+- ✅ One login per person, with one role.
+- ✅ **Sales assistant:** **only creates receipts**. Can't see the receipts list, other receipts, stock or printing. After issuing a receipt they get the receipt number and a fresh form.
+- ✅ **Cashier (الخزنة):** cashier queue and all receipts; prints, marks paid, cancels unpaid receipts (with a reason), issues corrected receipts after a mismatch.
+- ✅ **Warehouse:** warehouse queue; marks receipts collecting → sent to loading; can open and print a receipt.
+- ✅ **Loading area:** loading queue; marks loaded or reports a mismatch (with a note); can open and print a receipt.
+- ✅ **Manager:** everything above, plus products, stock, and sending a mismatch back for re-checking. No settings. 🟡 *The client may change the manager's access later.*
+- ✅ **Admin:** can do **everything**, including users, stores and garages.
+
+## Products
+- ✅ Each product comes from **exactly one factory**. If the same item comes from two factories, it is **two different products** with two codes, because factories differ in price and quality. *(confirmed 2026-12-01)*
+- ✅ The factory shows in the product search, and will be used for factory claims.
 
 ## 1. Sales flow
 1. ✅ A buyer enters a store; a sales assistant walks with them through the samples and **enters the order on their phone** (replaces the paper order).
@@ -51,7 +63,6 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 - ❓ Should the manager's review be recorded on the corrected receipt?
 - ❓ Which location's stock (which store/garage) is deducted when a receipt is generated?
 - ❓ Is "sent to the cashier" a screen/queue in the system, or a physical handoff?
-- ❓ Users & roles: assistant, cashier, warehouse staff, loading staff, manager — any others?
 
 ## Assumptions in the first build (confirm or correct with the client)
 - **A1** The assistant picks **which garage** the stock comes from on each receipt (defaults to the first garage). Stock is deducted from that garage.
@@ -60,8 +71,6 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 - **A4** Only an **unpaid** receipt can be cancelled (by the cashier or management, with a reason); the stock goes back to the garage. Cancelling after payment (refund) waits for the returns work.
 - **A5** The loading area **reports a mismatch** with a note. The receipt then appears in the cashier queue. After management checks the garage, the cashier (or management) issues a **corrected receipt**: the old one is voided (kept in the system, marked "replaced by #…"), and the new one goes straight to the loading area as already paid. The system shows how much the buyer must pay or be refunded, and records it. A manager can also send the receipt back for re-checking without changes, for example when the garage just swapped the wrong item.
 - **A8** When a receipt is corrected, the **stock is adjusted automatically**: the old receipt's items go back to the garage and the new receipt's items are deducted.
-- **A9** 🟡 Each product comes from **exactly one factory**. The same item from two factories is two products with two codes. The factory shows in the product search, and will be used for factory claims.
-- **A6** One login per person, with a role: admin, management, sales assistant, cashier, warehouse, loading area.
 - **A7** Receipts print on **A4/A5** from the browser until we know the cashier's printer.
 
 ## Decisions log
