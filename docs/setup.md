@@ -120,6 +120,8 @@ sudo systemctl reload caddy
 
 Users then open **https://192.168.1.50** (no port number).
 
+*On a PC without Caddy (e.g. the Windows dev PC):* `npm run build`, then `npm run start:https`. A small Node script (`scripts/https-proxy.mjs`) serves HTTPS on port 3000 with the same `.certs/` files and passes requests to the app on 127.0.0.1:3001. Fine for testing. On the real server, use Caddy as above.
+
 ## 6. Daily backups
 
 Receipts and stock are the business's records, so back them up every day, and keep a copy **off the server** (another PC or a USB drive). A backup that sits on the same disk dies with the disk.

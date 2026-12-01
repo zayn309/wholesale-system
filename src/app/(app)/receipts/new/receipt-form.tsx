@@ -31,7 +31,7 @@ export function ReceiptForm(props: {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<ActionState>(null);
-  // A corrected receipt cancels the old one, so it asks first in a confirmation window.
+  // Issuing a receipt (new or corrected) asks first in a confirmation window.
   const [confirming, setConfirming] = useState<FormData | null>(null);
   const confirmDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -105,9 +105,7 @@ export function ReceiptForm(props: {
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!canSubmit) return;
-    const form = new FormData(e.currentTarget);
-    if (correction) setConfirming(form);
-    else submit(form);
+    setConfirming(new FormData(e.currentTarget));
   }
 
   function submit(form: FormData) {
@@ -130,6 +128,7 @@ export function ReceiptForm(props: {
       const { sourceLocationId: _ignored, ...order } = payload;
       void _ignored;
       const res = await createReceiptAction(order);
+      setConfirming(null);
       if (!res?.ok || !res.receipts?.length) return setError(res);
       // The assistant can't open receipts, and several receipts have no single page: stay on the form.
       if (props.stayOnForm || res.receipts.length > 1)
@@ -414,46 +413,50 @@ export function ReceiptForm(props: {
         </p>
       </div>
 
-      {correction && (
-        <dialog
-          ref={confirmDialog}
-          onClose={() => !pending && setConfirming(null)}
-          onCancel={(e) => pending && e.preventDefault()}
-          className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-rule bg-sheet p-0 text-ink shadow-xl backdrop:bg-ink/40"
-          aria-labelledby="correction-confirm"
-        >
-          {confirming && (
-            <div className="space-y-4 p-6">
-              <p id="correction-confirm" className="text-lg font-semibold leading-relaxed">
-                {t("correction.confirm", { number: correction.oldNumber })}
-              </p>
-              <div className="rounded-lg border border-rule">
-                <div className="flex items-baseline justify-between gap-4 px-4 py-3">
-                  <span className="text-ink-soft">{t("receipt.total")}</span>
-                  <span className="text-xl font-bold">
-                    {money(total)} <span className="text-sm font-medium text-ink-soft">{t("receipt.currency")}</span>
-                  </span>
-                </div>
-                <Difference previous={correction.previousTotal} next={total} />
+      <dialog
+        ref={confirmDialog}
+        onClose={() => !pending && setConfirming(null)}
+        onCancel={(e) => pending && e.preventDefault()}
+        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-rule bg-sheet p-0 text-ink shadow-xl backdrop:bg-ink/40"
+        aria-labelledby="issue-confirm"
+      >
+        {confirming && (
+          <div className="space-y-4 p-6">
+            <p id="issue-confirm" className="text-lg font-semibold leading-relaxed">
+              {correction ? t("correction.confirm", { number: correction.oldNumber }) : t("receipt.confirmGenerate")}
+            </p>
+            <div className="rounded-lg border border-rule">
+              <div className="flex items-baseline justify-between gap-4 px-4 py-3">
+                <span className="text-ink-soft">
+                  {t("receipt.total")} · {fmtQty(lines.length)} {t("receipt.itemCount")}
+                </span>
+                <span className="text-xl font-bold">
+                  {money(total)} <span className="text-sm font-medium text-ink-soft">{t("receipt.currency")}</span>
+                </span>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="btn max-md:h-12 max-md:px-6"
-                  onClick={() => submit(confirming)}
-                  disabled={pending}
-                  autoFocus
-                >
-                  {pending ? "…" : t("correction.submit")}
-                </button>
-                <button type="button" className="btn btn-quiet max-md:h-12" onClick={() => setConfirming(null)} disabled={pending}>
-                  {t("common.back")}
-                </button>
-              </div>
+              {correction && <Difference previous={correction.previousTotal} next={total} />}
             </div>
-          )}
-        </dialog>
-      )}
+            {/* A split order becomes several receipts, each paid separately: say so before issuing. */}
+            {!correction && plan?.ok && plan.receipts.length > 1 && (
+              <p className="text-sm font-semibold text-amber">{t("receipt.confirmSplit", { count: plan.receipts.length })}</p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="btn max-md:h-12 max-md:px-6"
+                onClick={() => submit(confirming)}
+                disabled={pending}
+                autoFocus
+              >
+                {pending ? "…" : correction ? t("correction.submit") : t("receipt.generate")}
+              </button>
+              <button type="button" className="btn btn-quiet max-md:h-12" onClick={() => setConfirming(null)} disabled={pending}>
+                {t("common.back")}
+              </button>
+            </div>
+          </div>
+        )}
+      </dialog>
     </form>
   );
 }
