@@ -2,16 +2,17 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PRINT_ROLES, requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { canSeeReceipt } from "@/lib/store-access";
 import { ReceiptSheet, receiptInclude } from "@/components/receipt-sheet";
 import { PrintButton } from "./print-button";
 
 // A4/A5 layout for now; switch to 80mm thermal once we know the cashier's printer.
 export default async function PrintReceipt({ params }: { params: Promise<{ id: string }> }) {
-  await requireUser(PRINT_ROLES);
+  const user = await requireUser(PRINT_ROLES);
   const { id } = await params;
   const t = await getTranslations("receipt");
   const r = await db.receipt.findUnique({ where: { id: Number(id) || 0 }, include: receiptInclude });
-  if (!r) notFound();
+  if (!r || !canSeeReceipt(user, r)) notFound();
 
   return (
     <main className="mx-auto max-w-[190mm] p-6 print:p-0">

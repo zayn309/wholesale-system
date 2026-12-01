@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PRINT_ROLES, RECEIPT_VIEWERS, requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { canSeeReceipt } from "@/lib/store-access";
 import { dateTime, money } from "@/lib/format";
 import { Toast } from "@/components/toast";
 import { allowedTransitions, CORRECT_ROLES, TRANSITIONS } from "@/lib/receipts";
@@ -29,7 +30,7 @@ export default async function ReceiptPage({
       events: { include: { user: { select: { name: true } } }, orderBy: { id: "asc" } },
     },
   });
-  if (!receipt) notFound();
+  if (!receipt || !canSeeReceipt(user, receipt)) notFound();
 
   const actions = allowedTransitions(receipt.status, user.role).map((a) => ({
     to: a.to,

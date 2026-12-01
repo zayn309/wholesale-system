@@ -3,6 +3,7 @@ import { db } from "./db";
 import { lockProducts, stockAt } from "./stock";
 import { allocate } from "./allocate";
 import { garageOrderFor } from "./garages";
+import { canSeeReceipt, canUseStore } from "./store-access";
 
 export class DomainError extends Error {
   constructor(public code: string, public detail?: Record<string, string | number>) {
@@ -182,7 +183,7 @@ export const CORRECT_ROLES: Role[] = ["CASHIER", "MANAGER"];
 export async function correctReceipt(
   oldId: number,
   input: NewReceiptInput,
-  user: { id: number; role: Role },
+  user: { id: number; role: Role; locationId?: number | null },
   reason: string,
 ) {
   if (user.role !== "ADMIN" && !CORRECT_ROLES.includes(user.role)) throw new DomainError("notAllowed");
@@ -192,8 +193,10 @@ export async function correctReceipt(
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Receipt" WHERE id = ${oldId} FOR UPDATE`;
     const old = await tx.receipt.findUnique({ where: { id: oldId }, include: { items: true } });
-    if (!old) throw new DomainError("notFound");
+    // A cashier only corrects their own store's receipts, and the new one stays in that store.
+    if (!old || !canSeeReceipt(user, old)) throw new DomainError("notFound");
     if (old.status !== "MISMATCH") throw new DomainError("notAllowed");
+    if (!canUseStore(user, input.storeId)) throw new DomainError("badStore");
 
     const productIds = [...new Set([...lines.map((l) => l.productId), ...old.items.map((i) => i.productId)])];
     await lockProducts(tx, productIds);
@@ -260,14 +263,15 @@ export async function correctReceipt(
 export async function transitionReceipt(
   receiptId: number,
   to: ReceiptStatus,
-  user: { id: number; role: Role },
+  user: { id: number; role: Role; locationId?: number | null },
   note?: string,
 ) {
   return db.$transaction(async (tx) => {
     // Lock the receipt row so two people can't act on it at once.
     await tx.$queryRaw`SELECT id FROM "Receipt" WHERE id = ${receiptId} FOR UPDATE`;
     const receipt = await tx.receipt.findUnique({ where: { id: receiptId }, include: { items: true } });
-    if (!receipt) throw new DomainError("notFound");
+    // Cashiers act only in their store, warehouse staff only in their garage.
+    if (!receipt || !canSeeReceipt(user, receipt)) throw new DomainError("notFound");
 
     const rule = allowedTransitions(receipt.status, user.role).find((t) => t.to === to);
     if (!rule) throw new DomainError("notAllowed");

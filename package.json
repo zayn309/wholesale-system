@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -12,7 +12,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "postinstall": "prisma generate",
-    "dev:https": "next dev --experimental-https --experimental-https-key .certs/server.key --experimental-https-cert .certs/server.crt",
+    "dev:https": "next dev --turbopack --experimental-https --experimental-https-key .certs/server.key --experimental-https-cert .certs/server.crt",
     "cert": "bash scripts/make-cert.sh",
     "admin:create": "tsx scripts/create-admin.ts"
   },

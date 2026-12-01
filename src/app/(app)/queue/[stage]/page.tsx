@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import type { ReceiptStatus, Role } from "@prisma/client";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { receiptScopeFor } from "@/lib/store-access";
 import { ReceiptList, receiptListInclude } from "@/components/receipt-list";
 import { AutoRefresh } from "@/components/auto-refresh";
 
@@ -17,11 +18,12 @@ export default async function QueuePage({ params }: { params: Promise<{ stage: s
   const { stage } = await params;
   const cfg = STAGES[stage];
   if (!cfg) notFound();
-  await requireUser(cfg.roles);
+  const user = await requireUser(cfg.roles);
   const t = await getTranslations("queue");
 
   const rows = await db.receipt.findMany({
-    where: { status: { in: cfg.statuses } },
+    // A cashier sees only their store, warehouse staff only their garage.
+    where: { status: { in: cfg.statuses }, ...receiptScopeFor(user) },
     include: receiptListInclude,
     orderBy: { createdAt: "asc" }, // oldest first: first come, first served
     take: 200,
