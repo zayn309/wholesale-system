@@ -134,3 +134,34 @@ table.ledger td.num, table.ledger th.num { text-align: end; }
   .sheet { border: none; }
   .stamp { animation: none; }
 }
+
+/* Confirmation toast: slides in, and a thin bar shows the time left before it closes. */
+.toast {
+  position: relative;
+  overflow: hidden;
+}
+.toast::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgb(255 255 255 / 0.45);
+  transform-origin: inline-start;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: toast-in 220ms ease-out both;
+  }
+  .toast::after {
+    animation: toast-time var(--toast-ms, 8000ms) linear both;
+  }
+}
+@keyframes toast-in {
+  from { transform: translateY(-120%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes toast-time {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}

@@ -1,11 +1,13 @@
 import { db } from "./db";
+import { garageOrders } from "./garages";
 
 /** Everything the receipt form needs: stores, garages, products and stock per garage. */
 export async function receiptFormData() {
-  const [locations, products, stock] = await Promise.all([
+  const [locations, products, stock, orders] = await Promise.all([
     db.location.findMany({ where: { active: true }, orderBy: { id: "asc" } }),
     db.product.findMany({ where: { active: true }, orderBy: { code: "asc" }, include: { factory: { select: { name: true } } } }),
     db.stockMovement.groupBy({ by: ["productId", "locationId"], _sum: { qty: true } }),
+    garageOrders(),
   ]);
 
   const stockMap: Record<string, number> = {};
@@ -23,5 +25,6 @@ export async function receiptFormData() {
       price: Number(p.price),
     })),
     stock: stockMap,
+    garageOrders: orders,
   };
 }

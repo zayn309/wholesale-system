@@ -1,13 +1,19 @@
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { saveLocation } from "@/app/actions";
+import { moveGarageAction, saveLocation } from "@/app/actions";
+import { garageOrders } from "@/lib/garages";
 import { ActionForm } from "@/components/action-form";
 
 export default async function LocationsPage() {
   await requireUser(["ADMIN"]);
   const t = await getTranslations();
-  const locations = await db.location.findMany({ orderBy: [{ type: "desc" }, { id: "asc" }] });
+  const [locations, orders] = await Promise.all([
+    db.location.findMany({ orderBy: [{ type: "desc" }, { id: "asc" }] }),
+    garageOrders(),
+  ]);
+  const nameOf = new Map(locations.map((l) => [l.id, l.name]));
+  const stores = locations.filter((l) => l.type === "STORE" && l.active);
 
   return (
     <div className="max-w-3xl space-y-8">
@@ -30,6 +36,50 @@ export default async function LocationsPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      </section>
+      <section>
+        <h2 className="font-semibold">{t("location.garageOrderTitle")}</h2>
+        <p className="text-sm text-ink-soft mt-1 mb-3">{t("location.garageOrderHint")}</p>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {stores.map((store) => {
+            const order = orders[store.id] ?? [];
+            return (
+              <div key={store.id} className="sheet rounded-lg p-4">
+                <h3 className="font-semibold mb-2">{store.name}</h3>
+                <ol className="space-y-1">
+                  {order.map((garageId, i) => (
+                    <li key={garageId} className="flex items-center gap-2">
+                      <span className="w-5 text-ink-soft tabular-nums">{i + 1}.</span>
+                      <span className="flex-1">{nameOf.get(garageId)}</span>
+                      <form action={moveGarageAction} className="flex gap-1">
+                        <input type="hidden" name="storeId" value={store.id} />
+                        <input type="hidden" name="garageId" value={garageId} />
+                        <button
+                          name="direction"
+                          value="up"
+                          className="btn btn-quiet text-xs px-2 py-1"
+                          disabled={i === 0}
+                          aria-label={`${t("location.closer")}: ${nameOf.get(garageId)}`}
+                        >
+                          ↑ {t("location.closer")}
+                        </button>
+                        <button
+                          name="direction"
+                          value="down"
+                          className="btn btn-quiet text-xs px-2 py-1"
+                          disabled={i === order.length - 1}
+                          aria-label={`${t("location.farther")}: ${nameOf.get(garageId)}`}
+                        >
+                          ↓ {t("location.farther")}
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            );
+          })}
         </div>
       </section>
       <section>

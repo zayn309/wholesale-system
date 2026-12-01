@@ -35,6 +35,14 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 7. ✅ The items go to the **loading area**, where staff **re-check them against the receipt** to catch garage mistakes.
 8. ✅ Verified items are loaded onto trucks.
 
+### Which garage the stock comes from *(2026-12-01, replaces assumption A1)*
+- ✅ The assistant **does not choose** the garage. The system picks it.
+- ✅ If one garage can cover the whole order, the order becomes **one receipt** from that garage.
+- ✅ If not, the system splits the order into **one receipt per garage**, using the **fewest garages possible** (2, then 3, and so on).
+- ✅ If several garages could cover the order alone, the one **closest to the store** is chosen. Each store has its own garage order, set once by the admin.
+- ✅ One product line **can be split** across garages (e.g. 100 chairs = 60 from one garage + 40 from another). Possible but rare.
+- ✅ When an order becomes several receipts, each receipt is **paid and printed separately** at the cashier, like separate orders. *(option B, 2026-12-01)*
+
 ## 2. Loading-area mismatch
 1. ✅ Loading area finds the items don't match the receipt.
 2. ✅ A manager goes back to the warehouse to find the source of the error.
@@ -65,7 +73,6 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 - ❓ Is "sent to the cashier" a screen/queue in the system, or a physical handoff?
 
 ## Assumptions in the first build (confirm or correct with the client)
-- **A1** The assistant picks **which garage** the stock comes from on each receipt (defaults to the first garage). Stock is deducted from that garage.
 - **A2** A receipt **can't be generated** if the garage doesn't have enough stock (no negative stock).
 - **A3** Numbers use **Western digits (0-9)**, and currency is **EGP (ج.م)**.
 - **A4** Only an **unpaid** receipt can be cancelled (by the cashier or management, with a reason); the stock goes back to the garage. Cancelling after payment (refund) waits for the returns work.
@@ -83,3 +90,4 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 | 2026-12-01 | Products have an **Arabic name only** (English product name dropped). |
 | 2026-12-01 | The whole system is **Arabic only** (RTL): no English UI, no English names for products, stores or garages. |
 | 2026-12-01 | Products have a **factory** (new Factory table). The receipt search matches code, name or factory and shows the factory under each result. Demo data is now plastics (chairs, tables, household). |
+| 2026-12-01 | The system picks the garages for an order: fewest garages, closest to the store first (each store has a garage order set by the admin), one receipt per garage, an item may be split. Receipts from one order are paid and printed separately. |

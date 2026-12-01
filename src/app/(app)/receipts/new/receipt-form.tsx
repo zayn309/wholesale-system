@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { correctReceiptAction, createReceiptAction, type ActionState } from "@/app/actions";
 import { money, qty as fmtQty } from "@/lib/format";
 import { matchesAllWords, normalizeArabic } from "@/lib/search";
+import { allocate } from "@/lib/allocate";
 
 type Opt = { id: number; name: string };
 type Product = { id: number; code: string; name: string; factory: string; unit: string; price: number };
@@ -17,6 +18,8 @@ export function ReceiptForm(props: {
   defaultStoreId?: number;
   products: Product[];
   stock: Record<string, number>;
+  /** Each store's garages, closest first. */
+  garageOrders: Record<number, number[]>;
   initial?: { storeId: number; garageId: number; lines: Line[]; buyerName?: string; buyerPhone?: string };
   /** The sales assistant can't open receipts, so after issuing one they get a fresh form. */
   stayOnForm?: boolean;
@@ -36,7 +39,12 @@ export function ReceiptForm(props: {
   const searchRef = useRef<HTMLInputElement>(null);
 
   const byId = useMemo(() => new Map(props.products.map((p) => [p.id, p])), [props.products]);
-  const available = (productId: number) => props.stock[`${productId}:${garageId}`] ?? 0;
+  // A new order takes stock from any garage (the system picks), so "available" is the
+  // total over the store's garages. A correction stays on its one garage.
+  const storeGarages = props.garageOrders[storeId] ?? props.garages.map((g) => g.id);
+  const stockIn = (productId: number, garage: number) => props.stock[`${productId}:${garage}`] ?? 0;
+  const available = (productId: number) =>
+    correction ? stockIn(productId, garageId) : storeGarages.reduce((sum, g) => sum + stockIn(productId, g), 0);
 
   // Each product's searchable text: code, name and factory, normalised once.
   const searchIndex = useMemo(
@@ -75,7 +83,15 @@ export function ReceiptForm(props: {
 
   const total = lines.reduce((s, l) => s + (byId.get(l.productId)?.price ?? 0) * l.qty, 0);
   const shortLines = lines.filter((l) => l.qty > available(l.productId));
-  const canSubmit = lines.length > 0 && storeId && garageId && shortLines.length === 0 && !pending;
+  const canSubmit = lines.length > 0 && storeId && (garageId || !correction) && shortLines.length === 0 && !pending;
+
+  // Preview of how the system will split the order (the server decides again on submit).
+  const plan = useMemo(
+    () => (correction || lines.length === 0 ? null : allocate(lines, storeGarages, stockIn)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [correction, lines, storeGarages, props.stock],
+  );
+  const garageName = (id: number) => props.garages.find((g) => g.id === id)?.name ?? "";
 
   function submit(form: FormData) {
     setError(null);
@@ -88,20 +104,26 @@ export function ReceiptForm(props: {
       items: lines,
     };
     start(async () => {
-      const res = correction
-        ? await correctReceiptAction(correction.oldId, payload, String(form.get("reason") ?? ""))
-        : await createReceiptAction(payload);
-      if (!res?.ok || !res.id) return setError(res);
-      if (props.stayOnForm && !correction && "number" in res && res.number)
-        router.push(`/receipts/new?created=${res.number}`);
-      else router.push(`/receipts/${res.id}?${correction ? "corrected" : "new"}=1`);
+      if (correction) {
+        const res = await correctReceiptAction(correction.oldId, payload, String(form.get("reason") ?? ""));
+        if (!res?.ok || !res.id) return setError(res);
+        return router.push(`/receipts/${res.id}?corrected=1`);
+      }
+      const { sourceLocationId: _ignored, ...order } = payload;
+      void _ignored;
+      const res = await createReceiptAction(order);
+      if (!res?.ok || !res.receipts?.length) return setError(res);
+      // The assistant can't open receipts, and several receipts have no single page: stay on the form.
+      if (props.stayOnForm || res.receipts.length > 1)
+        router.push(`/receipts/new?created=${res.receipts.map((r) => r.number).join(",")}`);
+      else router.push(`/receipts/${res.receipts[0].id}?new=1`);
     });
   }
 
   return (
     <form action={submit} className="space-y-6">
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-        <label className="block">
+        <label className={`block ${correction ? "" : "max-lg:col-span-2"}`}>
           <span className="text-sm text-ink-soft">{t("receipt.store")}</span>
           <select className="field mt-1" value={storeId} onChange={(e) => setStoreId(Number(e.target.value))}>
             {props.stores.map((s) => (
@@ -109,14 +131,17 @@ export function ReceiptForm(props: {
             ))}
           </select>
         </label>
-        <label className="block">
-          <span className="text-sm text-ink-soft">{t("receipt.source")}</span>
-          <select className="field mt-1" value={garageId} onChange={(e) => setGarageId(Number(e.target.value))}>
-            {props.garages.map((g) => (
-              <option key={g.id} value={g.id}>{g.name}</option>
-            ))}
-          </select>
-        </label>
+        {/* Only a correction picks its garage; for a new order the system picks. */}
+        {correction && (
+          <label className="block">
+            <span className="text-sm text-ink-soft">{t("receipt.source")}</span>
+            <select className="field mt-1" value={garageId} onChange={(e) => setGarageId(Number(e.target.value))}>
+              {props.garages.map((g) => (
+                <option key={g.id} value={g.id}>{g.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="block">
           <span className="text-sm text-ink-soft">{t("receipt.buyerName")}</span>
           <input name="buyerName" className="field mt-1" maxLength={120} defaultValue={initial?.buyerName} />
@@ -210,6 +235,7 @@ export function ReceiptForm(props: {
                       </button>
                       <input
                         type="number"
+                        onWheel={(e) => e.currentTarget.blur()}
                         inputMode="numeric"
                         min={1}
                         className="h-11 w-16 border-y border-rule bg-sheet text-center text-lg font-semibold"
@@ -270,6 +296,7 @@ export function ReceiptForm(props: {
                       <td className="num">
                         <input
                           type="number"
+                          onWheel={(e) => e.currentTarget.blur()}
                           min={1}
                           className="field text-end"
                           aria-label={`${t("receipt.qty")} ${p.name}`}
@@ -318,8 +345,32 @@ export function ReceiptForm(props: {
         </label>
       )}
 
+      {plan?.ok && plan.receipts.length > 0 && (
+        <div
+          role="status"
+          className={`rounded-lg border px-4 py-3 text-sm ${plan.receipts.length > 1 ? "border-amber bg-[#fdf6ea]" : "border-rule bg-sheet"}`}
+        >
+          {plan.receipts.length === 1 ? (
+            <p>{t("receipt.planOne", { garage: garageName(plan.receipts[0].garageId) })}</p>
+          ) : (
+            <>
+              <p className="font-semibold text-amber">{t("receipt.planMany", { count: plan.receipts.length })}</p>
+              <ul className="mt-1 space-y-0.5">
+                {plan.receipts.map((r) => (
+                  <li key={r.garageId}>
+                    {garageName(r.garageId)}: {r.lines.map((l) => `${byId.get(l.productId)?.name} × ${fmtQty(l.qty)}`).join("، ")}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1 text-ink-soft">{t("receipt.planPaySeparately")}</p>
+            </>
+          )}
+        </div>
+      )}
       {shortLines.length > 0 && (
-        <p role="alert" className="text-stamp-red text-sm">{t("receipt.shortWarning")}</p>
+        <p role="alert" className="text-stamp-red text-sm">
+          {correction ? t("receipt.shortWarning") : t("receipt.shortWarningAll")}
+        </p>
       )}
       {error?.error && (
         <p role="alert" className="text-stamp-red text-sm">

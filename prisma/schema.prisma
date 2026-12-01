@@ -32,6 +32,20 @@ model Location {
   movements        StockMovement[]
   receiptsAtStore  Receipt[]       @relation("ReceiptStore")
   receiptsFromHere Receipt[]       @relation("ReceiptSource")
+  garageRanks      StoreGarage[]   @relation("RankStore")
+  storeRanks       StoreGarage[]   @relation("RankGarage")
+}
+
+/// Which garages a store takes stock from first (closest first), set by the admin.
+/// Garages without a row come after the ranked ones, in id order.
+model StoreGarage {
+  storeId  Int
+  store    Location @relation("RankStore", fields: [storeId], references: [id])
+  garageId Int
+  garage   Location @relation("RankGarage", fields: [garageId], references: [id])
+  rank     Int // 1 = closest
+
+  @@id([storeId, garageId])
 }
 
 model User {

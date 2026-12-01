@@ -9,7 +9,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { SESSION_COOKIE, sessionCookieOptions, signSession } from "@/lib/session";
-import { correctReceipt, createReceipt, DomainError, transitionReceipt } from "@/lib/receipts";
+import { correctReceipt, createOrder, DomainError, transitionReceipt } from "@/lib/receipts";
+import { moveGarage } from "@/lib/garages";
 
 export type ActionState = { error?: string; detail?: Record<string, string | number>; ok?: boolean } | null;
 
@@ -54,17 +55,31 @@ const receiptSchema = z.object({
     .min(1),
 });
 
-export async function createReceiptAction(input: unknown): Promise<ActionState & { id?: number; number?: number }> {
+/** The assistant's order: the system picks the garages and may create several receipts. */
+export async function createReceiptAction(
+  input: unknown,
+): Promise<ActionState & { receipts?: { id: number; number: number }[] }> {
   const user = await requireUser(["ASSISTANT", "MANAGER"]);
-  const parsed = receiptSchema.safeParse(input);
+  const parsed = receiptSchema.omit({ sourceLocationId: true }).safeParse(input);
   if (!parsed.success) return { error: "invalid" };
   try {
-    const receipt = await createReceipt(parsed.data, user.id);
+    const receipts = await createOrder(parsed.data, user.id);
     revalidatePath("/queue/cashier");
-    return { ok: true, id: receipt.id, number: receipt.number };
+    return { ok: true, receipts: receipts.map((r) => ({ id: r.id, number: r.number })) };
   } catch (e) {
     return fail(e);
   }
+}
+
+/** Admin: move a garage closer to or farther from a store in its garage order. */
+export async function moveGarageAction(form: FormData) {
+  await requireUser(["ADMIN"]);
+  const storeId = Number(form.get("storeId"));
+  const garageId = Number(form.get("garageId"));
+  const direction = form.get("direction") === "up" ? -1 : 1;
+  if (!storeId || !garageId) return;
+  await moveGarage(storeId, garageId, direction);
+  revalidatePath("/settings/locations");
 }
 
 export async function correctReceiptAction(

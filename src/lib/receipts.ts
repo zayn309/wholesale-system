@@ -1,6 +1,8 @@
 import { Prisma, type ReceiptStatus, type Role } from "@prisma/client";
 import { db } from "./db";
 import { lockProducts, stockAt } from "./stock";
+import { allocate } from "./allocate";
+import { garageOrderFor } from "./garages";
 
 export class DomainError extends Error {
   constructor(public code: string, public detail?: Record<string, string | number>) {
@@ -99,15 +101,10 @@ function saleMovements(
   }));
 }
 
-/** Generates a receipt and deducts its items from the source garage in one transaction. */
-export async function createReceipt(input: NewReceiptInput, userId: number) {
-  const lines = mergeLines(input.items);
-
-  return db.$transaction(async (tx) => {
-    await lockProducts(tx, lines.map((l) => l.productId));
-    const { store, source, items, total } = await priceLines(tx, input, lines);
-
-    const receipt = await tx.receipt.create({
+/** Inside a transaction: prices the lines, creates the receipt and deducts its stock. */
+async function insertReceipt(tx: Tx, input: NewReceiptInput, lines: { productId: number; qty: number }[], userId: number) {
+  const { store, source, items, total } = await priceLines(tx, input, lines);
+  const receipt = await tx.receipt.create({
       data: {
         storeId: store.id,
         sourceLocationId: source.id,
@@ -120,8 +117,56 @@ export async function createReceipt(input: NewReceiptInput, userId: number) {
         events: { create: { toStatus: "PENDING_PAYMENT", userId } },
       },
     });
-    await tx.stockMovement.createMany({ data: saleMovements(items, source.id, receipt.id, userId) });
-    return receipt;
+  await tx.stockMovement.createMany({ data: saleMovements(items, source.id, receipt.id, userId) });
+  return receipt;
+}
+
+/** Generates a receipt from a given garage and deducts its items, in one transaction. */
+export async function createReceipt(input: NewReceiptInput, userId: number) {
+  const lines = mergeLines(input.items);
+  return db.$transaction(async (tx) => {
+    await lockProducts(tx, lines.map((l) => l.productId));
+    return insertReceipt(tx, input, lines, userId);
+  });
+}
+
+export type NewOrderInput = Omit<NewReceiptInput, "sourceLocationId">;
+
+/**
+ * The assistant's order. The system picks the garages (src/lib/allocate.ts): the
+ * fewest possible, closest to the store first, one receipt per garage. Each
+ * receipt is paid and printed on its own (option B). All or nothing: either every
+ * receipt is created, or none.
+ */
+export async function createOrder(input: NewOrderInput, userId: number) {
+  const lines = mergeLines(input.items);
+  const productIds = lines.map((l) => l.productId);
+
+  return db.$transaction(async (tx) => {
+    await lockProducts(tx, productIds);
+    const garages = await garageOrderFor(input.storeId, tx);
+    if (garages.length === 0) throw new DomainError("badSource");
+
+    const rows = await tx.stockMovement.groupBy({
+      by: ["productId", "locationId"],
+      where: { productId: { in: productIds }, locationId: { in: garages } },
+      _sum: { qty: true },
+    });
+    const stock = new Map(rows.map((r) => [`${r.productId}:${r.locationId}`, r._sum.qty ?? 0]));
+    const plan = allocate(lines, garages, (p, g) => stock.get(`${p}:${g}`) ?? 0);
+
+    if (!plan.ok) {
+      const s = plan.shortages[0];
+      const product = await tx.product.findUnique({ where: { id: s.productId } });
+      if (!product) throw new DomainError("badProduct");
+      throw new DomainError("notEnoughStock", { code: product.code, available: s.available, requested: s.requested });
+    }
+
+    const receipts = [];
+    for (const part of plan.receipts) {
+      receipts.push(await insertReceipt(tx, { ...input, sourceLocationId: part.garageId }, part.lines, userId));
+    }
+    return receipts;
   });
 }
 

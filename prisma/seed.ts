@@ -21,10 +21,22 @@ async function main() {
   // One at a time so ids follow this order (the main garage is the default garage).
   const loc = (name: string, type: "STORE" | "GARAGE") => db.location.create({ data: { name, type } });
   const store1 = await loc("المحل ١", "STORE");
-  await loc("المحل ٢", "STORE");
-  await loc("المحل ٣", "STORE");
+  const store2 = await loc("المحل ٢", "STORE");
+  const store3 = await loc("المحل ٣", "STORE");
   const garageA = await loc("المخزن الرئيسي", "GARAGE");
   const garageB = await loc("مخزن ٢", "GARAGE");
+
+  // Each store's garages, closest first. Store 2 sits next to Garage 2.
+  await db.storeGarage.createMany({
+    data: [
+      { storeId: store1.id, garageId: garageA.id, rank: 1 },
+      { storeId: store1.id, garageId: garageB.id, rank: 2 },
+      { storeId: store2.id, garageId: garageB.id, rank: 1 },
+      { storeId: store2.id, garageId: garageA.id, rank: 2 },
+      { storeId: store3.id, garageId: garageA.id, rank: 1 },
+      { storeId: store3.id, garageId: garageB.id, rank: 2 },
+    ],
+  });
 
   const users: [string, string, Role, number | null][] = [
     ["admin", "مدير النظام", "ADMIN", null],

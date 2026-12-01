@@ -12,11 +12,13 @@ First slice built: login and roles, generating receipts (with stock deduction), 
 - `npm run db:seed`: demo data (needs `SEED_PASSWORD` in `.env`)
 - `npm run admin:create -- <username> "<name>"`: create an admin account (for the real server, which has no demo data)
 - `npm run typecheck` / `npm run lint`
+- Checks: `npx tsx scripts/allocate-test.ts` (garage rules, no DB), `scripts/smoke.ts` and `scripts/order-smoke.ts` (against the dev DB; they create receipts), `scripts/check-pages.ts` (every page as each role; set `BASE_URL` for HTTPS)
 
 ## Code map
 - `docs/setup.md`: installing on the client's server (HTTPS, backups, updates, phone setup). `docs/phone-setup-ar.md`: phone setup for staff, in Arabic.
 - `prisma/schema.prisma`: data model. Stock is the `StockMovement` ledger. Receipt status is tracked in `ReceiptEvent`.
 - `src/lib/receipts.ts`: domain logic: `createReceipt`, `TRANSITIONS` (who can move a receipt to which status), `transitionReceipt`.
+- `src/lib/allocate.ts`: picks the garages for an order (fewest, closest first; pure function). `src/lib/garages.ts`: each store's garage order. `createOrder` in `receipts.ts` uses both.
 - `src/app/actions.ts`: all server actions (validated with zod, role-checked).
 - `src/app/(app)/…`: signed-in pages. `src/app/print/…`: printable receipt. `messages/ar.json`: all UI text.
 
