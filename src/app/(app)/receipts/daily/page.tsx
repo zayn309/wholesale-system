@@ -28,6 +28,7 @@ export default async function DailySummaryPage({
     where: { createdAt: dayRange(day), receipt: { storeId: scope.storeId } },
     include: {
       receipt: { select: { id: true, number: true, buyerName: true, replacesId: true, store: { select: { name: true } } } },
+      return: { select: { number: true } },
     },
     orderBy: { createdAt: "asc" },
   });
@@ -40,7 +41,13 @@ export default async function DailySummaryPage({
   const showStore = !scope.storeId;
 
   const kind = (p: (typeof payments)[number]) =>
-    p.type === "REFUND" ? t("daily.kindRefund") : p.receipt.replacesId ? t("daily.kindDifference") : t("daily.kindPayment");
+    p.return
+      ? t("daily.kindReturn", { number: p.return.number })
+      : p.type === "REFUND"
+        ? t("daily.kindRefund")
+        : p.receipt.replacesId
+          ? t("daily.kindDifference")
+          : t("daily.kindPayment");
 
   const backHref = `/receipts?${new URLSearchParams({
     date: day,

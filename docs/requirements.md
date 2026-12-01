@@ -69,6 +69,11 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 - **Damaged item**: ✅ recorded as damaged, not restocked → cash refund → sent back to the factory.
 - 🟡 The factory either **refunds the wholesaler** or **sends a replacement**.
 
+### How returns work in the build *(2026-12-01, provisional: see A9–A12)*
+- A return is recorded **against the original receipt** and gets its own number (مرتجع #…). A receipt can have several returns, but never more of an item than was sold on it.
+- The buyer is refunded **the price paid on the receipt** (not today's price), in cash. The refund shows in the cashier's daily summary as "مرتجع #…".
+- **Intact** items go back into the stock of the **garage the receipt came from**. **Damaged** items are recorded on the return and **never** go back into sellable stock; they wait for the factory-claims work.
+
 ## 4. Cancellation
 - ✅ An order can be cancelled. Details ❓ (stock must be restored since it was deducted at receipt generation).
 
@@ -91,6 +96,10 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 - **A4** Only an **unpaid** receipt can be cancelled (by the cashier or management, with a reason); the stock goes back to the garage. Cancelling after payment (refund) waits for the returns work.
 - **A5** The loading area **reports a mismatch** with a note. The receipt then appears in the cashier queue. After management checks the garage, the cashier (or management) issues a **corrected receipt**: the old one is voided (kept in the system, marked "replaced by #…"), and the new one goes straight to the loading area as already paid. The system shows how much the buyer must pay or be refunded, and records it. A manager can also send the receipt back for re-checking without changes, for example when the garage just swapped the wrong item.
 - **A8** When a receipt is corrected, the **stock is adjusted automatically**: the old receipt's items go back to the garage and the new receipt's items are deducted.
+- **A9** Returns are recorded by the **cashier** (own store only) or the **manager**.
+- **A10** Returns are only accepted on a receipt that was **loaded** (the buyer has the goods). No time limit yet.
+- **A11** Intact returned items go back to the **same garage** the receipt came from.
+- **A12** Damaged returned items are kept out of stock with no location yet; where they're physically kept waits for the client's answer. No printed return slip yet.
 - **A7** Receipts print on **A4/A5** from the browser until we know the cashier's printer.
 
 ## Decisions log

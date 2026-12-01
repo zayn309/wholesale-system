@@ -11,6 +11,7 @@ import { requireUser } from "@/lib/auth";
 import { SESSION_COOKIE, sessionCookieOptions, signSession } from "@/lib/session";
 import { correctReceipt, createOrder, DomainError, transitionReceipt } from "@/lib/receipts";
 import { moveGarage } from "@/lib/garages";
+import { createReturn } from "@/lib/returns";
 
 export type ActionState = { error?: string; detail?: Record<string, string | number>; ok?: boolean } | null;
 
@@ -113,6 +114,32 @@ export async function transitionAction(_: ActionState, form: FormData): Promise<
   revalidatePath(`/receipts/${id}`);
   revalidatePath("/queue", "layout");
   return { ok: true };
+}
+
+// ---------- buyer returns ----------
+
+const qtyField = z.coerce.number().int().min(0).max(1_000_000);
+const returnSchema = z.object({
+  receiptId: z.coerce.number().int().positive(),
+  reason: z.string().max(500),
+  items: z
+    .array(z.object({ productId: z.coerce.number().int().positive(), intact: qtyField, damaged: qtyField }))
+    .max(500),
+});
+
+export async function createReturnAction(input: unknown): Promise<ActionState & { number?: number }> {
+  const user = await requireUser(["CASHIER", "MANAGER"]);
+  const parsed = returnSchema.safeParse(input);
+  if (!parsed.success) return { error: "invalid" };
+  try {
+    const ret = await createReturn(parsed.data, user);
+    revalidatePath(`/receipts/${parsed.data.receiptId}`);
+    revalidatePath("/receipts/daily");
+    revalidatePath("/stock");
+    return { ok: true, number: ret.number };
+  } catch (e) {
+    return fail(e);
+  }
 }
 
 // ---------- products & stock ----------
