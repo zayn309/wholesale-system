@@ -100,7 +100,7 @@
     "VOIDED": "لاغية"
   },
   "actions": {
-    "PENDING_PAYMENT_PAID": "استلام المبلغ وختم الفاتورة",
+    "PENDING_PAYMENT_PAID": "تأكيد استلام المبلغ",
     "PENDING_PAYMENT_CANCELLED": "إلغاء الفاتورة",
     "PAID_COLLECTING": "بدء التجهيز",
     "COLLECTING_AT_LOADING": "إرسال إلى منطقة التحميل",
@@ -203,6 +203,25 @@
   },
   "receiptState": {
     "CANCELLED": "ملغاة",
-    "VOIDED": "لاغية"
+    "VOIDED": "لاغية",
+    "LOADED": "تم التحميل"
+  },
+  "confirm": {
+    "PENDING_PAYMENT_PAID": "هل استلمت مبلغ {total} ج.م للفاتورة #{number}؟",
+    "PENDING_PAYMENT_CANCELLED": "إلغاء الفاتورة #{number}؟ ستعود الكميات إلى المخزن، ولا يمكن التراجع.",
+    "PAID_COLLECTING": "بدء تجهيز أصناف الفاتورة #{number}؟",
+    "COLLECTING_AT_LOADING": "هل جُهّزت كل أصناف الفاتورة #{number}؟ ستُرسل إلى منطقة التحميل.",
+    "AT_LOADING_LOADED": "هل طابقت أصناف الفاتورة #{number} وحمّلتها؟",
+    "AT_LOADING_MISMATCH": "تسجيل اختلاف في الفاتورة #{number}؟ ستذهب إلى الخزنة للتصحيح.",
+    "MISMATCH_AT_LOADING": "إعادة الفاتورة #{number} إلى منطقة التحميل بدون تعديل؟"
+  },
+  "done": {
+    "PENDING_PAYMENT_PAID": "تم استلام المبلغ. الفاتورة #{number} أُرسلت إلى المخزن.",
+    "PENDING_PAYMENT_CANCELLED": "أُلغيت الفاتورة #{number} وعادت الكميات إلى المخزن.",
+    "PAID_COLLECTING": "بدأ تجهيز الفاتورة #{number}.",
+    "COLLECTING_AT_LOADING": "أُرسلت الفاتورة #{number} إلى منطقة التحميل.",
+    "AT_LOADING_LOADED": "تم تحميل الفاتورة #{number}.",
+    "AT_LOADING_MISMATCH": "سُجّل الاختلاف. الفاتورة #{number} في الخزنة للتصحيح.",
+    "MISMATCH_AT_LOADING": "أُعيدت الفاتورة #{number} إلى منطقة التحميل."
   }
 }

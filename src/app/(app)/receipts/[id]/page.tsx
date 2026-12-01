@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PRINT_ROLES, RECEIPT_VIEWERS, requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { dateTime } from "@/lib/format";
-import { allowedTransitions, CORRECT_ROLES } from "@/lib/receipts";
+import { dateTime, money } from "@/lib/format";
+import { Toast } from "@/components/toast";
+import { allowedTransitions, CORRECT_ROLES, TRANSITIONS } from "@/lib/receipts";
 import { ReceiptSheet, receiptInclude } from "@/components/receipt-sheet";
 import { StatusBadge } from "@/components/status-badge";
 import { TransitionPanel } from "./transition-panel";
@@ -14,11 +15,11 @@ export default async function ReceiptPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ new?: string; corrected?: string }>;
+  searchParams: Promise<{ new?: string; corrected?: string; done?: string }>;
 }) {
   const user = await requireUser(RECEIPT_VIEWERS);
   const { id } = await params;
-  const { new: isNew, corrected } = await searchParams;
+  const { new: isNew, corrected, done } = await searchParams;
   const t = await getTranslations();
 
   const receipt = await db.receipt.findUnique({
@@ -37,21 +38,18 @@ export default async function ReceiptPage({
     danger: a.to === "CANCELLED" || a.to === "MISMATCH",
   }));
 
+  // Green confirmation after a step: only for a real step (from_to), never free text.
+  const validSteps = new Set(Object.entries(TRANSITIONS).flatMap(([from, list]) => list.map((s) => `${from}_${s.to}`)));
+  const doneKey = done && validSteps.has(done) ? done : null;
+
   const canCorrect =
     receipt.status === "MISMATCH" && (user.role === "ADMIN" || CORRECT_ROLES.includes(user.role));
 
   return (
     <div className="max-w-4xl">
-      {isNew && (
-        <p role="status" className="mb-4 text-stamp-green font-medium">
-          {t("receipt.generatedNotice")}
-        </p>
-      )}
-      {corrected && (
-        <p role="status" className="mb-4 text-stamp-green font-medium">
-          {t("correction.doneNotice")}
-        </p>
-      )}
+      {isNew && <Toast clearParam="new" message={t("receipt.generatedNotice")} />}
+      {corrected && <Toast clearParam="corrected" message={t("correction.doneNotice")} />}
+      {doneKey && <Toast key={doneKey} clearParam="done" message={t(`done.${doneKey}`, { number: receipt.number })} />}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
         <StatusBadge status={receipt.status} />
         <div className="flex gap-2">
@@ -76,7 +74,16 @@ export default async function ReceiptPage({
         </section>
       )}
 
-      {actions.length > 0 && <TransitionPanel key={receipt.status} id={receipt.id} actions={actions} />}
+      {actions.length > 0 && (
+        <TransitionPanel
+          key={receipt.status}
+          id={receipt.id}
+          from={receipt.status}
+          number={receipt.number}
+          total={money(receipt.total)}
+          actions={actions}
+        />
+      )}
 
       <section className="mt-10">
         <h2 className="font-semibold mb-3">{t("receipt.history")}</h2>

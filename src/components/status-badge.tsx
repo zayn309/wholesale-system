@@ -7,7 +7,7 @@ const TONE: Record<ReceiptStatus, string> = {
   COLLECTING: "text-ink border-ink-soft",
   AT_LOADING: "text-ink border-ink-soft",
   MISMATCH: "text-stamp-red border-stamp-red",
-  LOADED: "text-stamp-green border-stamp-green",
+  LOADED: "bg-stamp-green text-white border-stamp-green", // finished: stands out in lists
   CANCELLED: "text-ink-soft border-rule line-through",
   VOIDED: "text-ink-soft border-rule line-through",
 };
