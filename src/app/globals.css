@@ -3,7 +3,8 @@
 /*
   Visual idea: the paper receipt is the centre of this business, so the app is
   built around it. Cool office-paper background, navy ballpoint ink for text,
-  and the cashier's rubber stamp as the one bold element (see .stamp).
+  and stamp-ink colours for status. (The cashier's real stamp is the shop's legal
+  stamp on paper; the app draws none.)
 */
 @theme {
   --color-paper: #edf0f3;
@@ -46,45 +47,6 @@ body {
     radial-gradient(circle at 50% 100%, transparent calc(var(--tooth) / 2), #000 calc(var(--tooth) / 2 + 0.5px))
       bottom / var(--tooth) var(--tooth) repeat-x;
   padding-bottom: calc(var(--tooth) + 1rem);
-}
-
-/* The rubber stamp. */
-.stamp {
-  --c: var(--color-stamp);
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.1rem;
-  padding: 0.45rem 1.1rem;
-  border: 3px double var(--c);
-  border-radius: 0.6rem;
-  color: var(--c);
-  font-weight: 700;
-  font-size: 1.35rem;
-  line-height: 1.2;
-  transform: rotate(-7deg);
-  opacity: 0.88;
-  mix-blend-mode: multiply;
-  /* uneven ink */
-  mask-image: radial-gradient(circle at 30% 40%, #000 55%, rgb(0 0 0 / 0.7) 80%);
-}
-.stamp small {
-  font-size: 0.7rem;
-  font-weight: 500;
-}
-.stamp[data-tone="red"] { --c: var(--color-stamp-red); }
-.stamp[data-tone="green"] { --c: var(--color-stamp-green); }
-.stamp[data-tone="amber"] { --c: var(--color-amber); }
-.stamp[data-tone="ink"] { --c: var(--color-ink-soft); }
-
-@media (prefers-reduced-motion: no-preference) {
-  .stamp-in {
-    animation: stamp-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
-  }
-}
-@keyframes stamp-in {
-  from { transform: rotate(-7deg) scale(1.6); opacity: 0; }
-  to { transform: rotate(-7deg) scale(1); opacity: 0.88; }
 }
 
 /* Form controls share one quiet style. */
@@ -132,7 +94,6 @@ table.ledger td.num, table.ledger th.num { text-align: end; }
   html, body { background: #fff; }
   .no-print { display: none !important; }
   .sheet { border: none; }
-  .stamp { animation: none; }
 }
 
 /* Confirmation toast: slides in, and a thin bar shows the time left before it closes. */

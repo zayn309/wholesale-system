@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { RECEIPT_VIEWERS, requireUser } from "@/lib/auth";
+import { PRINT_ROLES, RECEIPT_VIEWERS, requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { dateTime } from "@/lib/format";
 import { allowedTransitions, CORRECT_ROLES } from "@/lib/receipts";
@@ -55,16 +55,18 @@ export default async function ReceiptPage({
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
         <StatusBadge status={receipt.status} />
         <div className="flex gap-2">
-          <Link className="btn btn-quiet" href={`/print/receipt/${receipt.id}`} target="_blank">
-            {t("receipt.print")}
-          </Link>
+          {(user.role === "ADMIN" || PRINT_ROLES.includes(user.role)) && (
+            <Link className="btn btn-quiet" href={`/print/receipt/${receipt.id}`} target="_blank">
+              {t("receipt.print")}
+            </Link>
+          )}
           {(user.role === "MANAGER" || user.role === "ADMIN") && (
             <Link className="btn btn-quiet" href="/receipts/new">{t("nav.newReceipt")}</Link>
           )}
         </div>
       </div>
 
-      <ReceiptSheet r={receipt} animateStamp={receipt.status === "PAID"} />
+      <ReceiptSheet r={receipt} />
 
       {canCorrect && (
         <section className="no-print mt-6 sheet rounded-lg p-5 border-stamp-red">

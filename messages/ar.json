@@ -72,12 +72,8 @@
     "history": "سجل الفاتورة",
     "nextStep": "الخطوة التالية",
     "reasonFor": "سبب «{action}»",
-    "createdBy": "أصدرها",
-    "paidBy": "الخزنة",
-    "collectedBy": "جهّزها",
-    "loadedBy": "طابقها وحمّلها",
     "cashierSignature": "توقيع الخزنة",
-    "stampArea": "الختم",
+    "stampArea": "ختم الخزنة",
     "createdAt": "الوقت",
     "itemCount": "أصناف",
     "status": "الحالة",
@@ -90,13 +86,8 @@
     "planMany": "سيُقسَّم الطلب على {count, plural, two {فاتورتين} few {# فواتير} other {# فاتورة}}، فاتورة لكل مخزن:",
     "planPaySeparately": "تُدفع كل فاتورة وتُطبع منفصلة في الخزنة. أبلغ المشتري بذلك.",
     "shortWarningAll": "بعض الكميات أكبر من المتاح في كل المخازن مجتمعة. قلّل الكمية.",
-    "createdManyNotice": "صدرت {count, plural, two {فاتورتان} few {# فواتير} other {# فاتورة}}: {numbers}. تُدفع كل فاتورة منفصلة في الخزنة."
-  },
-  "stamp": {
-    "PAID": "مدفوع",
-    "UNPAID": "غير مدفوع",
-    "CANCELLED": "ملغاة",
-    "VOIDED": "لاغية"
+    "createdManyNotice": "صدرت {count, plural, two {فاتورتان} few {# فواتير} other {# فاتورة}}: {numbers}. تُدفع كل فاتورة منفصلة في الخزنة.",
+    "issuedAt": "تاريخ الإصدار"
   },
   "status": {
     "PENDING_PAYMENT": "بانتظار الخزنة",
@@ -209,5 +200,9 @@
     "disabled": "موقوف",
     "resetPassword": "تغيير كلمة المرور",
     "addTitle": "إضافة مستخدم"
+  },
+  "receiptState": {
+    "CANCELLED": "ملغاة",
+    "VOIDED": "لاغية"
   }
 }

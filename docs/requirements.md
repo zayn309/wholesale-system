@@ -16,10 +16,15 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 - ✅ One login per person, with one role.
 - ✅ **Sales assistant:** **only creates receipts**. Can't see the receipts list, other receipts, stock or printing. After issuing a receipt they get the receipt number and a fresh form.
 - ✅ **Cashier (الخزنة):** cashier queue and all receipts; prints, marks paid, cancels unpaid receipts (with a reason), issues corrected receipts after a mismatch.
-- ✅ **Warehouse:** warehouse queue; marks receipts collecting → sent to loading; can open and print a receipt.
-- ✅ **Loading area:** loading queue; marks loaded or reports a mismatch (with a note); can open and print a receipt.
+- ✅ **Warehouse:** warehouse queue; marks receipts collecting → sent to loading; can open a receipt (not print).
+- ✅ **Loading area:** loading queue; marks loaded or reports a mismatch (with a note); can open a receipt (not print).
 - ✅ **Manager:** everything above, plus products, stock, and sending a mismatch back for re-checking. No settings. 🟡 *The client may change the manager's access later.*
 - ✅ **Admin:** can do **everything**, including users, stores and garages.
+- ✅ **Printing:** only the **cashier** prints receipts (and the admin). *(2026-12-01)*
+
+## What the printed receipt shows *(2026-12-01)*
+- ✅ Receipt number, **date and time it was issued**, store, garage, buyer (if entered), items with their **factory**, total, and space for the cashier's signature and legal stamp.
+- ✅ **No staff names** (who issued, took payment, collected or loaded it). That stays internal, in the receipt's history in the system.
 
 ## Products
 - ✅ Each product comes from **exactly one factory**. If the same item comes from two factories, it is **two different products** with two codes, because factories differ in price and quality. *(confirmed 2026-12-01)*
@@ -30,7 +35,7 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 2. ✅ The phone order **generates a receipt** in the system (not printed yet).
 3. ✅ Generating the receipt **deducts the quantities from inventory immediately** (before payment).
 4. ✅ The receipt is sent to the **cashier department (الخزنة)**.
-5. ✅ The cashier **prints** the receipt, **collects the money**, **stamps and signs** it as paid.
+5. ✅ The cashier **prints** the receipt, **collects the money**, **stamps and signs** it as paid. The stamp is the shop's **legal stamp on paper**; the app shows no stamp of its own, only a box on the printout for it. *(2026-12-01)*
 6. ✅ The paid receipt goes to the **warehouse/garage staff**, who collect the items listed on it.
 7. ✅ The items go to the **loading area**, where staff **re-check them against the receipt** to catch garage mistakes.
 8. ✅ Verified items are loaded onto trucks.

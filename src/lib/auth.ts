@@ -20,6 +20,9 @@ export type CurrentUser = NonNullable<Awaited<ReturnType<typeof currentUser>>>;
 /** Roles that may open receipts other than by creating one. The sales assistant only creates them. */
 export const RECEIPT_VIEWERS: Role[] = ["MANAGER", "CASHIER", "WAREHOUSE", "LOADING"];
 
+/** Only the cashier prints receipts (2026-12-01). The admin passes every check anyway. */
+export const PRINT_ROLES: Role[] = ["CASHIER"];
+
 export async function requireUser(roles?: Role[]): Promise<CurrentUser> {
   const user = await currentUser();
   if (!user) redirect("/login");
