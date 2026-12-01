@@ -5,33 +5,12 @@ import { dateTime, money, qty } from "@/lib/format";
 export const receiptInclude = {
   store: true,
   sourceLocation: true,
-  createdBy: { select: { name: true } },
-  paidBy: { select: { name: true } },
-  collectedBy: { select: { name: true } },
-  loadedBy: { select: { name: true } },
   items: { include: { product: true }, orderBy: { id: "asc" } },
   replaces: { select: { id: true, number: true } },
   replacedBy: { select: { id: true, number: true } },
 } satisfies Prisma.ReceiptInclude;
 
 export type FullReceipt = Prisma.ReceiptGetPayload<{ include: typeof receiptInclude }>;
-
-/** The cashier's stamp: what the paper receipt would carry. */
-export async function PaymentStamp({ r, animate }: { r: FullReceipt; animate?: boolean }) {
-  const t = await getTranslations("stamp");
-  const cls = `stamp ${animate ? "stamp-in" : ""}`;
-  if (r.status === "CANCELLED" || r.status === "VOIDED")
-    return <div className={cls} data-tone="red">{t(r.status)}</div>;
-  if (r.paidAt)
-    return (
-      <div className={cls}>
-        {t("PAID")}
-        <small>{dateTime(r.paidAt)}</small>
-        {r.paidBy && <small>{r.paidBy.name}</small>}
-      </div>
-    );
-  return <div className={cls} data-tone="amber">{t("UNPAID")}</div>;
-}
 
 async function CorrectionSummary({ previous, total }: { previous: Prisma.Decimal; total: Prisma.Decimal }) {
   const t = await getTranslations("correction");
@@ -48,15 +27,14 @@ async function CorrectionSummary({ previous, total }: { previous: Prisma.Decimal
   );
 }
 
-export async function ReceiptSheet({ r, animateStamp }: { r: FullReceipt; animateStamp?: boolean }) {
+/**
+ * The receipt as printed and shown on screen. It carries no "paid" stamp (the cashier
+ * stamps the paper with the shop's legal stamp) and no staff names: only when it was
+ * issued. Who did what stays internal, in the receipt's history (2026-12-01).
+ */
+export async function ReceiptSheet({ r }: { r: FullReceipt }) {
   const t = await getTranslations();
 
-  const people: [string, string | undefined, Date | null][] = [
-    [t("receipt.createdBy"), r.createdBy.name, r.createdAt],
-    [t("receipt.paidBy"), r.paidBy?.name, r.paidAt],
-    [t("receipt.collectedBy"), r.collectedBy?.name, r.collectedAt],
-    [t("receipt.loadedBy"), r.loadedBy?.name, r.loadedAt],
-  ];
 
   return (
     <article className="sheet sheet-torn rounded-t-lg">
@@ -71,12 +49,17 @@ export async function ReceiptSheet({ r, animateStamp }: { r: FullReceipt; animat
               {t("correction.replaces")} <bdi dir="ltr">#{r.replaces.number}</bdi>
             </p>
           )}
+          {(r.status === "CANCELLED" || r.status === "VOIDED") && (
+            <p className="mt-1 text-lg font-bold text-stamp-red">{t(`receiptState.${r.status}`)}</p>
+          )}
           {r.replacedBy && (
             <p className="mt-1 text-sm font-medium text-stamp-red">
               {t("correction.replacedBy")} <bdi dir="ltr">#{r.replacedBy.number}</bdi>
             </p>
           )}
           <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <dt className="text-ink-soft">{t("receipt.issuedAt")}</dt>
+            <dd>{dateTime(r.createdAt)}</dd>
             <dt className="text-ink-soft">{t("receipt.store")}</dt>
             <dd>{r.store.name}</dd>
             <dt className="text-ink-soft">{t("receipt.source")}</dt>
@@ -94,9 +77,6 @@ export async function ReceiptSheet({ r, animateStamp }: { r: FullReceipt; animat
               </>
             )}
           </dl>
-        </div>
-        <div className="pt-2 pe-2">
-          <PaymentStamp r={r} animate={animateStamp} />
         </div>
       </header>
 
@@ -136,15 +116,6 @@ export async function ReceiptSheet({ r, animateStamp }: { r: FullReceipt; animat
 
       {r.note && <p className="px-6 pb-2 text-sm"><span className="text-ink-soft">{t("common.note")}: </span>{r.note}</p>}
 
-      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 px-6 pt-4 text-sm">
-        {people.map(([label, name, at]) => (
-          <div key={label}>
-            <dt className="text-ink-soft">{label}</dt>
-            <dd className="font-medium">{name ?? "—"}</dd>
-            {at && name && <dd className="text-ink-soft text-xs">{dateTime(at)}</dd>}
-          </div>
-        ))}
-      </dl>
     </article>
   );
 }

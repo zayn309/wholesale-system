@@ -24,5 +24,5 @@ description: Conventions for the Arabic-only (RTL) Next.js UI and printed receip
 
 ## Printed receipts
 - Use a dedicated print route with `@media print` CSS. Ask the user which printer the cashier uses (A4/A5 or 80mm thermal) and design for that size.
-- A receipt shows: receipt number, date and time, store, assistant, cashier, items (code, name, qty, unit price, line total), total, paid status, and space for the stamp and signature.
+- A receipt shows: receipt number, issue date and time, store, garage, buyer if entered, items (code, name, qty, unit price, line total), total, and space for the cashier's signature and the legal stamp. Don't draw a digital "paid" stamp: the cashier uses the shop's legal stamp on paper. A cancelled or voided receipt says so in plain text. No staff names on the receipt: they stay internal (receipt history). Only the cashier prints.
 - A corrected receipt shows **"replaces receipt #…"** and the money difference.

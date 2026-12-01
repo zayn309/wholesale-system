@@ -14,7 +14,7 @@ The source of truth is `docs/requirements.md`. Read it first; this skill sets ou
 | Garage / warehouse (مخزن) | Where real stock is kept; several of them |
 | Sales assistant | Walks with the buyer, enters the order on a PC |
 | Receipt / invoice (فاتورة) | Created by the assistant; deducts stock when created |
-| Cashier (الخزنة) | Prints, collects payment, stamps and signs the receipt |
+| Cashier (الخزنة) | Prints, collects payment, stamps (legal paper stamp, not in the app) and signs the receipt |
 | Warehouse staff | Collect the items listed on a paid receipt |
 | Loading area | Re-checks the items against the receipt, then loads trucks |
 | Correction | Voids a receipt and replaces it after a loading mismatch |
