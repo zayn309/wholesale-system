@@ -15,7 +15,9 @@
     "postinstall": "prisma generate",
     "dev:https": "next dev --turbopack --experimental-https --experimental-https-key .certs/server.key --experimental-https-cert .certs/server.crt",
     "cert": "bash scripts/make-cert.sh",
-    "admin:create": "tsx scripts/create-admin.ts"
+    "admin:create": "tsx scripts/create-admin.ts",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -39,7 +41,8 @@
     "prisma": "^6.19.3",
     "tailwindcss": "4.1.18",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

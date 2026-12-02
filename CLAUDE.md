@@ -13,7 +13,8 @@ First slice built: login and roles, generating receipts (with stock deduction), 
 - `npm run db:seed`: demo data (needs `SEED_PASSWORD` in `.env`)
 - `npm run admin:create -- <username> "<name>"`: create an admin account (for the real server, which has no demo data)
 - `npm run typecheck` / `npm run lint`
-- Checks: `npx tsx scripts/allocate-test.ts` (garage rules, no DB), `scripts/smoke.ts` and `scripts/order-smoke.ts` (against the dev DB; they create receipts), `scripts/check-pages.ts` (every page as each role; set `BASE_URL` for HTTPS)
+- `npm test`: all tests (Vitest; `npm run test:watch` while working). `tests/unit/` need nothing; `tests/db/` run on a separate database `<db name>_test` (created and migrated automatically, wiped before each test, never the dev DB). Each test starts from `makeWorld()` in `tests/fixtures.ts`. Add a test with every new rule.
+- Other checks: `scripts/smoke.ts` and `scripts/order-smoke.ts` (against the dev DB; they create receipts), `scripts/check-pages.ts` (every page as each role; set `BASE_URL` for HTTPS)
 
 ## Code map
 - `docs/setup.md`: installing on the client's server (HTTPS, backups, updates, phone setup). `docs/phone-setup-ar.md`: phone setup for staff, in Arabic.
