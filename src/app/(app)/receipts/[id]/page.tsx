@@ -48,6 +48,9 @@ export default async function ReceiptPage({
   const validSteps = new Set(Object.entries(TRANSITIONS).flatMap(([from, list]) => list.map((s) => `${from}_${s.to}`)));
   const doneKey = done && validSteps.has(done) ? done : null;
 
+  // The latest loading mismatch, shown above the receipt until it is resolved.
+  const mismatch = receipt.status === "MISMATCH" ? receipt.events.findLast((e) => e.toStatus === "MISMATCH") : undefined;
+
   const canCorrect =
     receipt.status === "MISMATCH" && (user.role === "ADMIN" || CORRECT_ROLES.includes(user.role));
 
@@ -73,6 +76,14 @@ export default async function ReceiptPage({
         </div>
       </div>
 
+      {mismatch?.note && (
+        <section className="no-print mb-4 rounded-lg border-2 border-stamp-red bg-sheet p-4" aria-labelledby="mismatch-title">
+          <h2 id="mismatch-title" className="font-semibold text-stamp-red">{t("mismatch.title")}</h2>
+          <p className="mt-2 whitespace-pre-line">{mismatch.note}</p>
+          <p className="mt-2 text-xs text-ink-soft">{mismatch.user.name}، {dateTime(mismatch.createdAt)}</p>
+        </section>
+      )}
+
       <ReceiptSheet r={receipt} />
 
       {canCorrect && (
@@ -91,6 +102,7 @@ export default async function ReceiptPage({
           number={receipt.number}
           total={money(receipt.total)}
           actions={actions}
+          items={receipt.items.map((i) => ({ productId: i.productId, name: i.product.name, code: i.product.code, factory: i.product.factory.name, qty: i.qty }))}
         />
       )}
 
@@ -144,7 +156,7 @@ export default async function ReceiptPage({
                 <span className="font-medium">{t(`status.${e.toStatus}`)}</span>
                 <span className="text-ink-soft text-sm"> — {e.user.name}, {dateTime(e.createdAt)}</span>
               </p>
-              {e.note && <p className="text-sm">{e.note}</p>}
+              {e.note && <p className="text-sm whitespace-pre-line">{e.note}</p>}
             </li>
           ))}
         </ol>

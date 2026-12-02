@@ -106,8 +106,23 @@ export async function transitionAction(_: ActionState, form: FormData): Promise<
   const id = Number(form.get("id"));
   const to = str(form.get("to")) as ReceiptStatus;
   const note = str(form.get("note")) || undefined;
+  let counts: Record<number, number> | undefined;
+  const rawCounts = str(form.get("counts"));
+  if (rawCounts) {
+    const parsed = z.record(z.string().regex(/^\d+$/), z.number().int().min(0).max(1_000_000)).safeParse(
+      (() => {
+        try {
+          return JSON.parse(rawCounts);
+        } catch {
+          return null;
+        }
+      })(),
+    );
+    if (!parsed.success) return { error: "invalid" };
+    counts = Object.fromEntries(Object.entries(parsed.data).map(([k, v]) => [Number(k), v]));
+  }
   try {
-    await transitionReceipt(id, to, user, note);
+    await transitionReceipt(id, to, user, note, counts);
   } catch (e) {
     return fail(e);
   }

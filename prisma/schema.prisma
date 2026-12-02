@@ -231,6 +231,8 @@ model ReceiptEvent {
   userId     Int
   user       User           @relation(fields: [userId], references: [id])
   note       String?
+  /// MISMATCH only: what the loading area actually found, { "<productId>": qty } for every item on the receipt.
+  counts     Json?
   createdAt  DateTime       @default(now())
 
   @@index([receiptId])

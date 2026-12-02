@@ -265,6 +265,8 @@ export async function transitionReceipt(
   to: ReceiptStatus,
   user: { id: number; role: Role; locationId?: number | null },
   note?: string,
+  /** MISMATCH: quantity actually found per productId at loading. */
+  counts?: Record<number, number>,
 ) {
   return db.$transaction(async (tx) => {
     // Lock the receipt row so two people can't act on it at once.
@@ -276,6 +278,21 @@ export async function transitionReceipt(
     const rule = allowedTransitions(receipt.status, user.role).find((t) => t.to === to);
     if (!rule) throw new DomainError("notAllowed");
     if (rule.needsNote && !note?.trim()) throw new DomainError("noteRequired");
+
+    // Loading counts: kept only for a mismatch, one whole number for every item on the receipt
+    // (items not sent count as what the receipt says), so the correction can start from them.
+    let found: Record<string, number> | undefined;
+    if (to === "MISMATCH" && counts) {
+      found = {};
+      for (const i of receipt.items) {
+        const n = counts[i.productId] ?? i.qty;
+        if (!Number.isInteger(n) || n < 0 || n > 1_000_000) throw new DomainError("invalid");
+        found[String(i.productId)] = n;
+      }
+      if (Object.keys(counts).some((k) => !receipt.items.some((i) => String(i.productId) === k))) {
+        throw new DomainError("badProduct");
+      }
+    }
 
     const now = new Date();
     const data: Prisma.ReceiptUpdateInput = { status: to };
@@ -311,7 +328,7 @@ export async function transitionReceipt(
     }
 
     await tx.receiptEvent.create({
-      data: { receiptId, fromStatus: receipt.status, toStatus: to, userId: user.id, note: note?.trim() || null },
+      data: { receiptId, fromStatus: receipt.status, toStatus: to, userId: user.id, note: note?.trim() || null, counts: found },
     });
     return tx.receipt.update({ where: { id: receiptId }, data });
   });
