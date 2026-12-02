@@ -285,8 +285,8 @@
     "preview": "الملاحظة التي ستُسجل على الفاتورة:",
     "empty": "لا يوجد اختلاف. غيّر عدد صنف واحد على الأقل أو اكتب التفاصيل.",
     "heading": "الاختلاف في التحميل:",
-    "lineShort": "{name} ({code} · مصنع {factory}): المطلوب {expected} قطعة، الموجود {found} قطعة (ناقص {diff})",
-    "lineExtra": "{name} ({code} · مصنع {factory}): المطلوب {expected} قطعة، الموجود {found} قطعة (زيادة {diff})",
+    "lineShort": "{name} ({code} · {factory}): المطلوب {expected} قطعة، الموجود {found} قطعة (ناقص {diff})",
+    "lineExtra": "{name} ({code} · {factory}): المطلوب {expected} قطعة، الموجود {found} قطعة (زيادة {diff})",
     "details": "تفاصيل: {text}"
   },
   "confirm": {
