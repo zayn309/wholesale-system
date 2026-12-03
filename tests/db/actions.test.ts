@@ -156,6 +156,17 @@ describe("correction and returns through the actions", () => {
     expect((await db.receipt.findUniqueOrThrow({ where: { id: res.id! } })).replacesId).toBe(old.id);
   });
 
+  it("records عجز sent with the corrected receipt, and rejects broken عجز input", async () => {
+    const old = await receiptAt(w, "MISMATCH");
+    await signIn(w.users.cashier1);
+    const items = { storeId: w.S1.id, sourceLocationId: w.G1.id, items: [{ productId: w.P1.id, qty: 3 }, { productId: w.P2.id, qty: 2 }] };
+    for (const bad of [null, "x", [{ productId: w.P1.id, qty: 0 }], [{ productId: w.P1.id, qty: 1.5 }], [{ productId: "1", qty: 1 }]]) {
+      expect(await correctReceiptAction(old.id, items, "ناقص", bad)).toEqual({ error: "invalid" });
+    }
+    expect(await correctReceiptAction(old.id, items, "ناقص", [{ productId: w.P1.id, qty: 1 }])).toMatchObject({ ok: true });
+    expect(await db.stockMovement.count({ where: { type: "SHORTAGE" } })).toBe(1);
+  });
+
   it("records a return and gives back its number", async () => {
     const r = await receiptAt(w, "LOADED");
     await signIn(w.users.cashier1);

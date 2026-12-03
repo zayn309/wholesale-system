@@ -185,6 +185,12 @@ export async function correctReceipt(
   input: NewReceiptInput,
   user: { id: number; role: Role; locationId?: number | null },
   reason: string,
+  /**
+   * عجز (2026-12-02): pieces the loading area found missing that the garage doesn't have
+   * (if the garage had them, they'd have been sent to loading instead of correcting).
+   * Taken off the old receipt's garage as a loss. At most what the correction removed.
+   */
+  shortages: { productId: number; qty: number }[] = [],
 ) {
   if (user.role !== "ADMIN" && !CORRECT_ROLES.includes(user.role)) throw new DomainError("notAllowed");
   if (!reason.trim()) throw new DomainError("noteRequired");
@@ -200,6 +206,23 @@ export async function correctReceipt(
 
     const productIds = [...new Set([...lines.map((l) => l.productId), ...old.items.map((i) => i.productId)])];
     await lockProducts(tx, productIds);
+
+    // A shortage can't be more than the correction took off that item in that garage.
+    const missing = new Map<number, number>();
+    for (const s of shortages) {
+      if (!Number.isInteger(s.qty) || s.qty <= 0) throw new DomainError("invalid");
+      missing.set(s.productId, (missing.get(s.productId) ?? 0) + s.qty);
+    }
+    for (const [productId, qty] of missing) {
+      const was = old.items.find((i) => i.productId === productId);
+      if (!was) throw new DomainError("badProduct");
+      const now = input.sourceLocationId === old.sourceLocationId ? (lines.find((l) => l.productId === productId)?.qty ?? 0) : 0;
+      const max = Math.max(0, was.qty - now);
+      if (qty > max) {
+        const p = await tx.product.findUnique({ where: { id: productId }, select: { code: true } });
+        throw new DomainError("tooMuchShortage", { code: p?.code ?? String(productId), max });
+      }
+    }
 
     // 1. Void the old receipt and put its items back.
     await tx.stockMovement.createMany({
@@ -243,7 +266,22 @@ export async function correctReceipt(
     });
     await tx.stockMovement.createMany({ data: saleMovements(items, source.id, fresh.id, user.id) });
 
-    // 3. Settle the difference.
+    // 3. Write off the عجز from the garage the old receipt was taken from.
+    if (missing.size > 0) {
+      await tx.stockMovement.createMany({
+        data: [...missing].map(([productId, qty]) => ({
+          productId,
+          locationId: old.sourceLocationId,
+          qty: -qty,
+          type: "SHORTAGE" as const,
+          receiptId: old.id,
+          userId: user.id,
+          note: reason,
+        })),
+      });
+    }
+
+    // 4. Settle the difference.
     const diff = total.sub(old.total);
     if (!diff.isZero()) {
       await tx.payment.create({

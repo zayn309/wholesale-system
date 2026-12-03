@@ -93,6 +93,61 @@ describe("corrected receipt after a loading mismatch", () => {
     await expectDomainError(correctReceipt(old.id, { ...input(w, 3), storeId: w.S2.id }, w.users.cashier1, "x"), "badStore");
   });
 
+  it("عجز: the missing chair isn't in the garage, so it's written off instead of coming back to stock", async () => {
+    const old = await receiptAt(w, "MISMATCH"); // P1 × 4; stock P1 at G1: 6
+    const fresh = await correctReceipt(old.id, input(w, 3), w.users.cashier1, "الكرسي الرابع مش موجود", [{ productId: w.P1.id, qty: 1 }]);
+    // Without عجز the stock would show 7; the 7th chair doesn't exist.
+    expect(await stockOf(w.P1.id, w.G1.id)).toBe(6);
+    const short = await db.stockMovement.findMany({ where: { type: "SHORTAGE" } });
+    expect(short.map((m) => [m.productId, m.locationId, m.qty, m.receiptId, m.userId, m.note])).toEqual([
+      [w.P1.id, w.G1.id, -1, old.id, w.users.cashier1.id, "الكرسي الرابع مش موجود"],
+    ]);
+    // The buyer is still refunded for the chair they don't get.
+    const money = await db.payment.findMany({ where: { receiptId: fresh.id } });
+    expect(money.map((p) => [p.type, p.amount.toString()])).toEqual([["REFUND", "100"]]);
+  });
+
+  it("عجز can cover part of what was taken off, and several items", async () => {
+    const old = await receiptAt(w, "MISMATCH"); // P1 × 4, P2 × 2
+    await correctReceipt(old.id, input(w, 2, 0), w.users.manager, "ناقص", [
+      { productId: w.P1.id, qty: 1 }, // 2 removed, only 1 missing; the other went back on the shelf
+      { productId: w.P2.id, qty: 2 },
+    ]);
+    expect(await stockOf(w.P1.id, w.G1.id)).toBe(7); // 6 + 2 back − 1 عجز
+    expect(await stockOf(w.P2.id, w.G1.id)).toBe(3); // 3 + 2 back − 2 عجز
+  });
+
+  it("عجز can't be more than the correction took off, or for an item not on the receipt", async () => {
+    const old = await receiptAt(w, "MISMATCH", [{ productId: w.P1.id, qty: 4 }]);
+    await expectDomainError(
+      correctReceipt(old.id, input(w, 3, 0), w.users.cashier1, "x", [{ productId: w.P1.id, qty: 2 }]),
+      "tooMuchShortage",
+      { code: "CH-1", max: 1 },
+    );
+    await expectDomainError(
+      correctReceipt(old.id, input(w, 4, 0), w.users.cashier1, "x", [{ productId: w.P1.id, qty: 1 }]),
+      "tooMuchShortage",
+      { max: 0 },
+    );
+    await expectDomainError(
+      correctReceipt(old.id, input(w, 3, 0), w.users.cashier1, "x", [{ productId: w.P2.id, qty: 1 }]),
+      "badProduct",
+    );
+    await expectDomainError(correctReceipt(old.id, input(w, 3, 0), w.users.cashier1, "x", [{ productId: w.P1.id, qty: 0 }]), "invalid");
+    // Nothing happened: the receipt is still waiting for its correction.
+    expect((await db.receipt.findUniqueOrThrow({ where: { id: old.id } })).status).toBe("MISMATCH");
+    expect(await db.stockMovement.count({ where: { type: "SHORTAGE" } })).toBe(0);
+  });
+
+  it("moving the corrected receipt to another garage lets the whole old quantity be عجز", async () => {
+    const old = await receiptAt(w, "MISMATCH", [{ productId: w.P1.id, qty: 4 }]);
+    await correctReceipt(old.id, { storeId: w.S1.id, sourceLocationId: w.G2.id, items: [{ productId: w.P1.id, qty: 4 }] }, w.users.manager, "x", [
+      { productId: w.P1.id, qty: 4 },
+    ]);
+    expect(await stockOf(w.P1.id, w.G1.id)).toBe(6); // G1 never had them
+    expect(await stockOf(w.P1.id, w.G2.id)).toBe(0); // taken from G2 instead
+  });
+
   it("can't be corrected twice", async () => {
     const old = await receiptAt(w, "MISMATCH");
     await correctReceipt(old.id, input(w, 3), w.users.cashier1, "x");

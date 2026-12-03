@@ -7,13 +7,14 @@ First slice built: login and roles, generating receipts (with stock deduction), 
 
 ## Commands
 - `npm run dev`: dev server (http://localhost:3000)
-- `npm run dev:https`: dev server over HTTPS, needed for phones to install the app full screen. Make the certificates first with `npm run cert -- <server-ip>` (writes git-ignored `.certs/`; each phone installs `.certs/ca.crt` once; never share `ca.key`)
+- `npm run dev:https`: dev server over HTTPS, needed for phones to install the app full screen. Make the certificates first with `npm run cert -- <server-ip>` (writes git-ignored `.certs/`; each phone installs `.certs/ca.crt` once; never share `ca.key`). Before starting, `scripts/ensure-cert.mjs` checks the certificate against this PC's current addresses and renews it with the same CA if the network changed (phones need nothing), then prints the address to open
 - `npm run build` then `npm run start:https`: production (5–10× faster than dev) behind HTTPS on port 3000, using `.certs/`; the app itself listens only on 127.0.0.1:3001 (`scripts/https-proxy.mjs`). For this PC and phone testing; the real server uses Caddy (`docs/setup.md`)
 - `npm run db:migrate`: apply Prisma migrations (`prisma migrate dev`)
 - `npm run db:seed`: demo data (needs `SEED_PASSWORD` in `.env`)
 - `npm run admin:create -- <username> "<name>"`: create an admin account (for the real server, which has no demo data)
 - `npm run typecheck` / `npm run lint`
 - `npm test`: all tests (Vitest; `npm run test:watch` while working). `tests/unit/` need nothing; `tests/db/` run on a separate database `<db name>_test` (created and migrated automatically, wiped before each test, never the dev DB). Each test starts from `makeWorld()` in `tests/fixtures.ts`. Add a test with every new rule.
+- `npm run screenshots`: retakes `docs/screenshots/` (README images and phone GIF) from a running app with headless Chrome/Edge, never submits anything. Env: `BASE_URL`, `ONLY=stock,shortages`, `GIF=0`, `CDP_PORT` (attach to a Chrome started with `--remote-debugging-port`)
 - Other checks: `scripts/smoke.ts` and `scripts/order-smoke.ts` (against the dev DB; they create receipts), `scripts/check-pages.ts` (every page as each role; set `BASE_URL` for HTTPS)
 
 ## Code map

@@ -105,6 +105,7 @@ enum MovementType {
   SALE_REVERSAL // receipt cancelled, or voided by a correction
   RETURN_INTACT // buyer returned an intact item: back into the garage's stock
   ADJUSTMENT // manual count correction
+  SHORTAGE // عجز: a piece on a receipt that the garage doesn't actually have (found at loading); written off
 }
 
 /// Stock is never stored as a number; it is the sum of these rows.
