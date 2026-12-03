@@ -74,7 +74,7 @@ describe("own store / own garage", () => {
     expect(receiptScopeFor({ role: "WAREHOUSE" })).toEqual({ sourceLocationId: -1 });
   });
 
-  it("manager, admin and loading see everything (loading area still open)", () => {
+  it("manager, admin and loading see everything (one loading area for all garages)", () => {
     for (const role of ["MANAGER", "ADMIN", "LOADING"] as Role[]) {
       expect(canSeeReceipt({ role, locationId: 99 }, r)).toBe(true);
       expect(receiptScopeFor({ role })).toEqual({});
@@ -100,7 +100,12 @@ describe("menus and permissions", () => {
     for (const role of ROLES.filter((r) => r !== "ADMIN")) {
       expect(navFor(role).map((n) => n.href)).not.toContain("/settings/users");
     }
-    expect(navFor("ADMIN").length).toBe(10);
+    expect(navFor("ADMIN").length).toBe(11);
+  });
+
+  it("the shortage (عجز) list is for the manager", () => {
+    const who = ROLES.filter((r) => r !== "ADMIN" && navFor(r).some((n) => n.href === "/shortages"));
+    expect(who).toEqual(["MANAGER"]);
   });
 
   it("the daily summary is for the cashier and manager", () => {

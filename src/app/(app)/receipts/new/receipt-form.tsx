@@ -24,7 +24,14 @@ export function ReceiptForm(props: {
   /** The sales assistant can't open receipts, so after issuing one they get a fresh form. */
   stayOnForm?: boolean;
   /** Set when issuing a corrected receipt for a loading-area mismatch. */
-  correction?: { oldId: number; oldNumber: number; previousTotal: number };
+  correction?: {
+    oldId: number;
+    oldNumber: number;
+    previousTotal: number;
+    /** The old receipt's garage and items, to work out what the correction takes off (عجز). */
+    oldGarageId: number;
+    oldItems: Line[];
+  };
 }) {
   const { initial, correction } = props;
   const t = useTranslations();
@@ -102,6 +109,19 @@ export function ReceiptForm(props: {
   );
   const garageName = (id: number) => props.garages.find((g) => g.id === id)?.name ?? "";
 
+  // عجز: what the correction takes off each item of the old receipt. Ticked by default,
+  // since a piece the garage has goes to loading instead of being corrected (2026-12-02).
+  const [notShort, setNotShort] = useState<Set<number>>(new Set());
+  const reductions = (correction?.oldItems ?? [])
+    .map((o) => {
+      const now = garageId === correction?.oldGarageId ? (lines.find((l) => l.productId === o.productId)?.qty ?? 0) : 0;
+      return { productId: o.productId, qty: o.qty - now };
+    })
+    .filter((r) => r.qty > 0);
+  const shortages = reductions.filter((r) => !notShort.has(r.productId));
+  const shortPieces = shortages.reduce((s, r) => s + r.qty, 0);
+  const productName = (id: number) => byId.get(id)?.name ?? `#${id}`;
+
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!canSubmit) return;
@@ -120,7 +140,7 @@ export function ReceiptForm(props: {
     };
     start(async () => {
       if (correction) {
-        const res = await correctReceiptAction(correction.oldId, payload, String(form.get("reason") ?? ""));
+        const res = await correctReceiptAction(correction.oldId, payload, String(form.get("reason") ?? ""), shortages);
         setConfirming(null);
         if (!res?.ok || !res.id) return setError(res);
         return router.push(`/receipts/${res.id}?corrected=1`);
@@ -350,6 +370,35 @@ export function ReceiptForm(props: {
         {correction && <Difference previous={correction.previousTotal} next={total} />}
       </div>
 
+      {correction && reductions.length > 0 && (
+        <fieldset className="rounded-lg border-2 border-stamp-red bg-sheet p-4 text-sm">
+          <legend className="px-1 font-semibold text-stamp-red">{t("shortage.title")}</legend>
+          <p className="text-ink-soft">{t("shortage.hint")}</p>
+          <ul className="mt-3 space-y-2">
+            {reductions.map((r) => (
+              <li key={r.productId}>
+                <label className="flex items-start gap-3">
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-5 shrink-0"
+                    checked={!notShort.has(r.productId)}
+                    onChange={(e) =>
+                      setNotShort((s) => {
+                        const next = new Set(s);
+                        if (e.target.checked) next.delete(r.productId);
+                        else next.add(r.productId);
+                        return next;
+                      })
+                    }
+                  />
+                  <span>{t("shortage.line", { name: productName(r.productId), qty: fmtQty(r.qty) })}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      )}
+
       {correction ? (
         <label className="block">
           <span className="text-sm text-ink-soft">{t("correction.reason")}</span>
@@ -436,6 +485,14 @@ export function ReceiptForm(props: {
               </div>
               {correction && <Difference previous={correction.previousTotal} next={total} />}
             </div>
+            {correction && shortPieces > 0 && (
+              <p className="text-sm font-semibold text-stamp-red">
+                {t("shortage.confirm", {
+                  count: shortPieces,
+                  items: shortages.map((s) => `${productName(s.productId)} × ${fmtQty(s.qty)}`).join("، "),
+                })}
+              </p>
+            )}
             {/* A split order becomes several receipts, each paid separately: say so before issuing. */}
             {!correction && plan?.ok && plan.receipts.length > 1 && (
               <p className="text-sm font-semibold text-amber">{t("receipt.confirmSplit", { count: plan.receipts.length })}</p>

@@ -76,7 +76,13 @@ export default async function CorrectReceiptPage({ params }: { params: Promise<{
           buyerName: old.buyerName ?? undefined,
           buyerPhone: old.buyerPhone ?? undefined,
         }}
-        correction={{ oldId: old.id, oldNumber: old.number, previousTotal: Number(old.total) }}
+        correction={{
+          oldId: old.id,
+          oldNumber: old.number,
+          previousTotal: Number(old.total),
+          oldGarageId: old.sourceLocationId,
+          oldItems: old.items.map((i) => ({ productId: i.productId, qty: i.qty })),
+        }}
       />
     </div>
   );

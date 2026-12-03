@@ -1,0 +1,82 @@
+QUESTIONS FOR THE CLIENT (still open, 2026-12-02)
+==================================================
+
+1. THE SERVER (most important: the program can't run in the shop without it)
+- Who is responsible for the shop's server? (name and phone number if possible)
+- Are we allowed to install new software on it?
+- What does it run today? (Windows or Linux, and which database)
+- Should we move the products, stock balances and customers from the old program, or start fresh?
+
+Answer:
+
+
+2. CANCELLING A RECEIPT AFTER THE BUYER HAS PAID
+Right now a receipt can only be cancelled before payment.
+- Can it be cancelled after payment?
+- If so, who approves it: the cashier or the manager?
+- Does the buyer get their money back in cash from the cashier?
+
+Answer:
+
+
+3. RETURNS
+- Is the refund always paid in cash from the cashier?
+- Does the buyer have to bring the original receipt (or its number) to return something?
+- Who receives and records the return: the cashier, the garage or the manager?
+- Is there a time limit after which returns aren't accepted?
+- Does an intact item go back to the same garage it came from, or to any garage?
+- Where are damaged items kept until they go back to the factory?
+- Does the factory decide between a refund and a replacement, or do you decide each time?
+
+Answer:
+
+
+4. SMALL THINGS
+- Will the sales assistants use company phones or their own phones?
+- Is there working Wi-Fi in all three stores?
+- What kind of printer does the cashier have? (a regular A4 printer or a small receipt printer)
+
+Answer:
+
+
+
+==================================================
+أسئلة لصاحب الشغل (لسه مفتوحة)
+==================================================
+
+١. السيرفر (ده أهم سؤال: من غيره البرنامج مش هيشتغل في المحل)
+- مين المسؤول عن السيرفر اللي في المحل؟ (اسمه ورقمه لو ينفع)
+- ينفع نسطّب عليه برامج جديدة؟
+- إيه نوع البرنامج اللي شغال عليه دلوقتي؟ (Windows ولا Linux، وقاعدة البيانات اسمها إيه)
+- عايزين ننقل الأصناف والأرصدة والعملاء من البرنامج القديم للجديد، ولا نبدأ من الأول؟
+
+الإجابة:
+
+
+٢. إلغاء فاتورة بعد ما المشتري دفع
+دلوقتي البرنامج بيسمح بإلغاء الفاتورة قبل الدفع بس.
+- ينفع تتلغي بعد الدفع؟
+- لو ينفع: مين اللي يوافق؟ (الخزنة ولا المدير)
+- المشتري بياخد فلوسه كاش من الخزنة؟
+
+الإجابة:
+
+
+٣. المرتجعات
+- رد الفلوس للمشتري بيكون كاش من الخزنة دايماً؟
+- لازم المشتري يجيب الفاتورة الأصلية (أو رقمها) عشان يرجّع؟
+- مين اللي يستلم المرتجع ويسجله: الخزنة ولا المخزن ولا المدير؟
+- فيه مدة معينة بعدها مايتقبلش المرتجع؟
+- الصنف السليم بيرجع لنفس المخزن اللي خرج منه، ولا لأي مخزن؟
+- الصنف التالف: بيتحط فين لحد ما يرجع للمصنع؟
+- المصنع بيقرر يرجّع فلوس ولا يبعت بديل؟ ولا إنتم اللي بتقرروا كل مرة؟
+
+الإجابة:
+
+
+٤. حاجات صغيرة
+- الموبايلات اللي هيستخدمها المندوبين: موبايلات الشركة ولا موبايلاتهم الشخصية؟
+- فيه واي فاي شغال في التلات محلات كلهم؟
+- الطابعة اللي في الخزنة نوعها إيه؟ (طابعة عادية A4 ولا طابعة إيصالات صغيرة)
+
+الإجابة:

@@ -17,7 +17,7 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 - ✅ **Sales assistant:** **only creates receipts**. Can't see the receipts list, other receipts, stock or printing. After issuing a receipt they get the receipt number and a fresh form.
 - ✅ **Cashier (الخزنة):** cashier queue and all receipts; prints, marks paid, cancels unpaid receipts (with a reason), issues corrected receipts after a mismatch.
 - ✅ **Warehouse:** warehouse queue; marks receipts collecting → sent to loading; can open a receipt (not print). Each warehouse user belongs to **one garage** and only sees and handles **that garage's receipts** (one receipt per garage). *(2026-12-01)*
-- ✅ **Loading area:** loading queue; marks loaded or reports a mismatch (with a note); can open a receipt (not print).
+- ✅ **Loading area:** loading queue; marks loaded or reports a mismatch (with a note); can open a receipt (not print). There is **one loading area for all garages**, so loading staff see and handle every garage's receipts. *(2026-12-02)*
 - ✅ **Manager:** everything above, plus products, stock, and sending a mismatch back for re-checking. No settings. 🟡 *The client may change the manager's access later.*
 - ✅ **Admin:** can do **everything**, including users, stores and garages.
 - ✅ **Printing:** only the **cashier** prints receipts (and the admin). *(2026-12-01)*
@@ -55,6 +55,11 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 4. ✅ The money difference is applied to the new receipt; the old paper receipt is torn up.
 5. ✅ The new receipt with the difference goes to the loading area and to the buyer.
 
+**When pieces are missing** *(2026-12-02)*:
+- ✅ **The piece is in the garage:** the garage sends it to the loading area to complete the count. No corrected receipt, no money, no stock change. The receipt is sent back to loading by the general manager for now. 🟡 *Later: a loading-area manager (مدير منطقة التحميل) may do this instead; not built yet.*
+- ✅ **The piece is not in the garage:** recorded as **عجز** (shortage). The cashier issues a corrected receipt for fewer pieces and refunds the buyer; while issuing it, the missing pieces are marked as عجز (ticked by default) and written off the garage's stock as a loss (`SHORTAGE` movement, linked to the old receipt and the cashier).
+- ✅ The manager sees all عجز in one list (**العجز**): item, garage, pieces, value at the receipt's price, receipt, date, who recorded it.
+
 ## Cashier: receipts by day and daily summary *(2026-12-01)*
 - ✅ The cashier views receipts **by date**; the list opens on **today**.
 - ✅ A **daily summary** (فاتورة مجمعة) lists the day's money and a grand total, and can be printed.
@@ -83,11 +88,9 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 - ❓ Server: who manages it, and can we install Docker, or Node.js and PostgreSQL? Which database does it run today (SQL Server, MySQL, …)? Should the current products, stock, and customers be moved into the new system?
 - ❓ Factory claims: does the factory decide refund vs replacement, or the wholesaler each time? *(next question)*
 - ❓ Cancellation flow: before/after payment? who approves? stock reversal.
-- ❓ Mismatch correction: does the system auto-adjust stock when a receipt is corrected?
 - ❓ Audit trail: keep a log of voided/corrected receipts and who approved them (paper copy is torn up).
 - ❓ Should the manager's review be recorded on the corrected receipt?
 - ❓ Which location's stock (which store/garage) is deducted when a receipt is generated?
-- ❓ Loading area: does **each garage have its own** loading area, or do all garages load at **one shared place**? Until then, loading staff see every garage's receipts. *(asked 2026-12-01)*
 - ❓ Is "sent to the cashier" a screen/queue in the system, or a physical handoff?
 
 ## Assumptions in the first build (confirm or correct with the client)
@@ -115,3 +118,5 @@ Status legend: ✅ confirmed · 🟡 provisional (owner said "I think"/"I guess"
 | 2026-12-01 | The system picks the garages for an order: fewest garages, closest to the store first (each store has a garage order set by the admin), one receipt per garage, an item may be split. Receipts from one order are paid and printed separately. |
 | 2026-12-01 | Days are counted in **Egypt time (Africa/Cairo)**. A receipt belongs to the day it was issued; a payment or refund belongs to the day it was recorded. Searching by number or buyer looks across all dates. |
 | 2026-12-02 | Loading mismatch: staff type the count **found** per item; the note (item, code, factory, wanted vs found, short/extra) is written automatically, and the counts are also saved as data. The corrected receipt starts from those counts; the cashier sees what changed and reviews before issuing. Not printed on the buyer's receipt. |
+| 2026-12-02 | **One loading area for all garages.** Loading staff see and handle every garage's receipts (no change to the build). |
+| 2026-12-02 | **عجز (shortage):** a piece missing at loading that the garage has goes to loading to complete the count; one it doesn't have is recorded as عجز by the cashier on the corrected receipt (buyer refunded) and written off the garage's stock (`SHORTAGE` movement). Manager has an **العجز** list. A loading-area manager role is kept in mind for later, not built. |

@@ -82,7 +82,7 @@ This creates `.certs/`:
 | `ca.key` | **Secret.** Whoever has it can fake websites to every device that trusts `ca.crt`. Keep it on the server only, readable by the admin only (`chmod 600`), and back it up somewhere safe |
 | `server.crt`, `server.key` | Used by Caddy. Valid for 825 days (about 2 years 3 months). Renew by running the same command again; devices stay trusted |
 
-If the server's address ever changes, run `npm run cert -- <new-address>` and restart Caddy. Phones don't need anything new.
+If the server's address ever changes, run `npm run cert -- <new-address>` and restart Caddy. Phones don't need anything new. (`npm run dev:https` and `npm run start:https` do this automatically on start: `scripts/ensure-cert.mjs`.)
 
 ## 5. Run the app as a service
 

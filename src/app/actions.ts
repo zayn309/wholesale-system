@@ -83,18 +83,27 @@ export async function moveGarageAction(form: FormData) {
   revalidatePath("/settings/locations");
 }
 
+/** عجز recorded with a corrected receipt: pieces the garage doesn't have. */
+const shortageSchema = z
+  .array(z.object({ productId: z.number().int().positive(), qty: z.number().int().positive().max(1_000_000) }))
+  .max(500);
+
 export async function correctReceiptAction(
   oldId: number,
   input: unknown,
   reason: string,
+  shortages: unknown = [],
 ): Promise<ActionState & { id?: number }> {
   const user = await requireUser(["CASHIER", "MANAGER"]);
   const parsed = receiptSchema.safeParse(input);
-  if (!parsed.success) return { error: "invalid" };
+  const missing = shortageSchema.safeParse(shortages);
+  if (!parsed.success || !missing.success) return { error: "invalid" };
   try {
-    const receipt = await correctReceipt(oldId, parsed.data, user, String(reason ?? ""));
+    const receipt = await correctReceipt(oldId, parsed.data, user, String(reason ?? ""), missing.data);
     revalidatePath("/queue", "layout");
     revalidatePath(`/receipts/${oldId}`);
+    revalidatePath("/shortages");
+    revalidatePath("/stock");
     return { ok: true, id: receipt.id };
   } catch (e) {
     return fail(e);
